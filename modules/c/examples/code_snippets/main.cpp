@@ -1592,12 +1592,12 @@ static void test_explain_statement() {
 static void query_result_json() {
     CBLDatabase* database = kDatabase;
 
+    // tag::query-access-json[]
     CBLError err = {};
     CBLQuery* query = CBLDatabase_CreateQuery(database, kCBLN1QLLanguage,
         FLSTR("SELECT meta().id as id, name, city, type FROM _ LIMIT 10"),
         NULL, &err);
 
-    // tag::query-access-json[]
     CBLResultSet* results = CBLQuery_Execute(query, &err);
     while(CBLResultSet_Next(results)) {
         FLDict result = CBLResultSet_ResultDict(results);
@@ -1606,9 +1606,8 @@ static void query_result_json() {
         FLSliceResult_Release(json);
     }
     CBLResultSet_Release(results);
-    // end::query-access-json[]
-
     CBLQuery_Release(query);
+    // end::query-access-json[]
 }
 
 static void create_full_text_index() {
