@@ -1916,6 +1916,17 @@ class SampleCodeTest {
         print("I have \(scopes.count) scopes and \(collections.count) collections")
         // end::scopes-manage-list[]
 
+        // tag::scopes-manage-change-listener[]
+        let token = collection.addChangeListener { change in
+            for docID in change.documentIDs {
+                print("Changed in \(change.collection.name): \(docID)")
+            }
+        }
+
+        // When you no longer need the changes
+        token.remove()
+        // end::scopes-manage-change-listener[]
+
         // tag::scopes-manage-drop-collection[]
         try database.deleteCollection(name: "myCollectionName", scope: "myScopeName")
         // end::scopes-manage-drop-collection[]

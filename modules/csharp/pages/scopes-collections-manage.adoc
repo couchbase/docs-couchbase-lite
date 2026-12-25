@@ -142,4 +142,27 @@ include::csharp:example$code_snippets/Program.cs[tags="scopes-manage-list", inde
 
 ====
 
+[#listen-for-collection-changes]
+== Listen for Collection Changes
 
+You can register a listener that Couchbase Lite calls when documents in a collection change.
+The change event holds the collection and the IDs of the documents that changed.
+One event can hold several IDs, for example after a batch operation.
+
+The listener is also called when a document is deleted, purged, or expires.
+If you then get the document by its ID, no document is returned.
+
+.Listen for Collection Changes
+
+====
+[source, C#]
+----
+include::csharp:example$code_snippets/Program.cs[tags="scopes-manage-change-listener", indent=0]
+----
+====
+
+The listener runs on a thread pool thread, or on the `TaskScheduler` that you pass when you add it.
+
+To stop listening, remove the listener with the token that you received when you added it.
+
+To listen for changes to one document, see xref:csharp:document.adoc#document-change-events[Document change events].
