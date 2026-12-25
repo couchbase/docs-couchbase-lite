@@ -313,6 +313,7 @@ Couchbase Lite for Swift's replication retry logic assures a resilient connectio
 The replicator minimizes the chance and impact of dropped connections by maintaining a heartbeat; essentially pinging the Sync Gateway at a configurable interval to ensure the connection remains alive.
 
 In the event it detects a transient error, the replicator will attempt to reconnect, stopping only when the connection is re-established, or the number of retries exceeds the retry limit (9 times for a single-shot replication and unlimited for a continuous replication).
+For the list of transient errors, see xref:swift:replication.adoc#lbl-nwk-errs[Error Handling].
 
 On each retry the interval between attempts is increased exponentially (exponential backoff) up to the maximum wait time limit (5 minutes).
 
@@ -1163,19 +1164,53 @@ _Replicator_ will stop permanently, whether `setContinuous`  is _true_ or _false
 
 The following error codes are considered temporary by the Couchbase Lite replicator and thus will trigger a connection retry.
 
-* `408`: Request Timeout
+.Errors that trigger a retry
+[#tbl-retry-errors,cols="2,3",options="header"]
+|===
+|Code |Meaning
 
-* `429`: Too Many Requests
+|`10408`
+|Request timeout
 
-* `500`: Internal Server Error
+|`10429`
+|Too many requests
 
-* `502`: Bad Gateway
+|`10502`
+|Bad gateway
 
-* `503`: Service Unavailable
+|`10503`
+|Service unavailable
 
-* `504`: Gateway Timeout
+|`10504`
+|Gateway timeout
 
-* `1001`: DNS resolution error
+|`11006`
+|The connection closed without a WebSocket close message
+
+|`14001`
+|The other peer closed the connection because of a temporary error
+
+|`5001`
+|DNS lookup failed
+
+|`5003`, or POSIX `60` (`ETIMEDOUT`)
+|Connection timed out
+
+|POSIX `52` (`ENETRESET`)
+|Network reset
+
+|POSIX `53` (`ECONNABORTED`)
+|Connection aborted
+
+|`5018`, or POSIX `54` (`ECONNRESET`)
+|Connection reset
+
+|`5019`, or POSIX `61` (`ECONNREFUSED`)
+|Connection refused
+|===
+
+A continuous replicator also retries after an error that a change of network can fix, such as an unknown hostname (`5002`).
+A one-shot replicator stops.
 
 
 [#load-balancers]

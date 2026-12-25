@@ -318,6 +318,7 @@ Couchbase Lite for C's replication retry logic assures a resilient connection.
 The replicator minimizes the chance and impact of dropped connections by maintaining a heartbeat; essentially pinging the Sync Gateway at a configurable interval to ensure the connection remains alive.
 
 In the event it detects a transient error, the replicator will attempt to reconnect, stopping only when the connection is re-established, or the number of retries exceeds the retry limit (9 times for a single-shot replication and unlimited for a continuous replication).
+For the list of transient errors, see xref:c:replication.adoc#lbl-nwk-errs[Error Handling].
 
 On each retry the interval between attempts is increased exponentially (exponential backoff) up to the maximum wait time limit (5 minutes).
 
@@ -1136,19 +1137,70 @@ _Replicator_ will stop permanently, whether `setContinuous`  is _true_ or _false
 
 The following error codes are considered temporary by the Couchbase Lite replicator and thus will trigger a connection retry.
 
-* `408`: Request Timeout
+.Errors that trigger a retry
+[#tbl-retry-errors,cols="3,2,5",options="header"]
+|===
+|Domain |Code |Meaning
 
-* `429`: Too Many Requests
+|`kCBLWebSocketDomain`
+|`408`
+|Request timeout
 
-* `500`: Internal Server Error
+|`kCBLWebSocketDomain`
+|`429`
+|Too many requests
 
-* `502`: Bad Gateway
+|`kCBLWebSocketDomain`
+|`502`
+|Bad gateway
 
-* `503`: Service Unavailable
+|`kCBLWebSocketDomain`
+|`503`
+|Service unavailable
 
-* `504`: Gateway Timeout
+|`kCBLWebSocketDomain`
+|`504`
+|Gateway timeout
 
-* `1001`: DNS resolution error
+|`kCBLWebSocketDomain`
+|`1006`
+|The connection closed without a WebSocket close message
+
+|`kCBLWebSocketDomain`
+|`4001`
+|The other peer closed the connection because of a temporary error
+
+|`kCBLNetworkDomain`
+|`1`
+|DNS lookup failed
+
+|`kCBLNetworkDomain`
+|`3`
+|Connection timed out
+
+|`kCBLPOSIXDomain`
+|`ETIMEDOUT`
+|Connection timed out
+
+|`kCBLPOSIXDomain`
+|`ENETRESET`
+|Network reset
+
+|`kCBLPOSIXDomain`
+|`ECONNABORTED`
+|Connection aborted
+
+|`kCBLPOSIXDomain`
+|`ECONNRESET`
+|Connection reset
+
+|`kCBLPOSIXDomain`
+|`ECONNREFUSED`
+|Connection refused
+|===
+
+A continuous replicator also retries after an error that a change of network can fix, such as an unknown hostname (`2` in `kCBLNetworkDomain`).
+A one-shot replicator stops.
 
 
 [#load-balancers]
