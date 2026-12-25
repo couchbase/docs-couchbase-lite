@@ -44,8 +44,8 @@ Subsequent sections provide additional details and examples for the main configu
 [#replication-concepts]
 == Replication Concepts
 
-Couchbase Lite allows for one database for each application running on the mobile device.
-This database can contain one or more scopes.
+An application can use one or more Couchbase Lite databases.
+Each database can contain one or more scopes.
 Each scope can contain one or more collections.
 
 To learn about Scopes and Collections, see xref:c:database.adoc[]
@@ -202,6 +202,7 @@ xref:c:replication.adoc#lbl-cfg-tgt[]
 |  xref:c:replication.adoc#lbl-repl-ckpt[]
 |  xref:c:replication.adoc#lbl-repl-fltrs[]
 |  xref:c:replication.adoc#lbl-repl-chan[]
+|  xref:c:replication.adoc#multiple-users[]
 |  xref:c:replication.adoc#anchor-auto-purge-on-revoke[]
 |  xref:c:replication.adoc#lbl-repl-delta[]
 --
@@ -580,6 +581,21 @@ to specify which data to pull for each user.
 
 Optionally, it's also possible to specify a string array of channel names on Couchbase Lite's collection configuration object.
 In this case, the replication from Sync Gateway will only pull documents tagged with those channels.
+
+[#multiple-users]
+=== Multiple Users on One Device
+
+If more than one user signs in to your app on the same device, create a separate local database for each user.
+Sharing one local database between Sync Gateway users is not a supported configuration.
+
+A checkpoint belongs to the local database and the replication settings, and is the same for every user.
+If a different user replicates with the same database:
+
+* The replicator continues from the previous user's checkpoint, so it can miss documents that the new user has access to.
+* Documents pulled for the previous user stay in the database, where the new user can read and change them.
+* Changes that the previous user has not pushed are pushed as the new user.
+* Sync Gateway uses the access history of the user who's replicating to decide which documents to remove.
+Documents that the previous user has lost access to can stay in the database, and documents that the previous user still needs can be purged.
 
 [#anchor-auto-purge-on-revoke]
 === Auto-purge on Channel Access Revocation
