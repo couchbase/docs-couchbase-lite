@@ -247,10 +247,10 @@ static void fts_index() {
     // tag::fts-index[]
     cbl::FullTextIndexConfiguration config{};
     config.expressionLanguage = kCBLN1QLLanguage;
-    config.expressions = "name";
+    config.expressions = "overview";
     config.ignoreAccents = false;
 
-    collection.createFullTextIndex("nameFTSIndex", config);
+    collection.createFullTextIndex("overviewFTSIndex", config);
     // end::fts-index[]
 }
 
@@ -258,7 +258,7 @@ static void fts_query() {
     cbl::Database database("mydb");
     // tag::fts-query[]
     cbl::Query query(database, kCBLN1QLLanguage,
-        "SELECT meta().id FROM _ WHERE MATCH(nameFTSIndex, \"'buy'\")");
+        "SELECT meta().id FROM _ WHERE MATCH(overviewFTSIndex, 'Michigan')");
 
     cbl::ResultSet results = query.execute();
     for (cbl::Result result : results) {
