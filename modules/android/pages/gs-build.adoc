@@ -1,91 +1,76 @@
-
-= Build and Run
+= Getting Started App
 :page-aliases: start/java-android-gs-build.adoc
 :page-role:
-:description: Build and run a starter app to validate your install of Couchbase Lite on Android
-:keywords: edge nosql api android java
+:description: Read an annotated Couchbase Lite sample app that creates, reads, updates, and queries documents on Android
+:keywords: edge nosql api android java kotlin
 
-:url-getting-started-ktx: https://github.com/couchbase/docs-couchbase-lite/tree/release/3.1/modules/android/examples/GetStartedKotlin[Kotlin]
-:url-getting-started-java: https://github.com/couchbase/docs-couchbase-lite/tree/release/3.1/modules/android/examples/GetStartedJava[Java]
-
-
-:source-language: Java
+:url-getting-started-ktx: https://github.com/couchbase/docs-couchbase-lite/tree/release/3.4/modules/android/examples/GetStartedKotlin[Kotlin]
+:url-getting-started-java: https://github.com/couchbase/docs-couchbase-lite/tree/release/3.4/modules/android/examples/GetStartedJava[Java]
 
 :source-language: Kotlin
-
 
 [abstract]
 --
 Description -- _{description}_ +
-_Abstract -- This content provides sample code and instructions that enable you to test your Couchbase Lite for android installation._ +
+_Abstract -- The Getting Started app is a small Android app that runs the essential Couchbase{nbsp}Lite operations against a local database. This page walks through its code and shows you how to reuse it in your own project._
 --
-// include::ROOT:partial$block-related-get-started.adoc[]
 
+[TIP]
+====
+Writing your first Couchbase{nbsp}Lite code? Start with xref:android:gs-five-minutes.adoc[Quick Start], which gets a working app on screen from an empty project.
+Come back here when you want to read a fuller sample, or when you want the Java version.
+====
 
-// :ziputils: ROOT:example$/java-android/app/src/main/java/com/couchbase/code_snippets/ZipUtils.java
 [#introduction]
 == Introduction
 
+The Getting Started app is a small Android app that keeps its Couchbase{nbsp}Lite calls in one class, `DBManager`.
 
-The Getting Started app is a very basic Android app that uses a database manager singleton.
-
-You can access the `GettingStarted` project on github here: +
-{url-getting-started-ktx} |  {url-getting-started-java}
-
-.Quick Steps
-****
-. Get the project and open it in Android Studio: {url-getting-started-ktx} |  {url-getting-started-java}
-. Build it
-. Run it
-. Push the "Run it!" Button
-. That's it.
-****
-
-If you had problems, or just want more information on the app, there's more below.
+Get the sample project on GitHub: +
+{url-getting-started-ktx} | {url-getting-started-java}
 
 // !!!GBM: THIS IMAGE NEEDS TO BE REPLACED
 [#img-output]
 .Logcat Output from Android Studio
-image::ROOT:getstarted-output-ktx.png[,600]
-
+image::ROOT:getstarted-output-ktx.png[Logcat output showing the document ID and properties written by the Getting Started app,600]
 
 [#getting-started-app]
-== Getting Started App
-The Getting Started app shows examples of the essential Couchbase for Android CRUD operations, including:
+== What the App Demonstrates
+
+The Getting Started app shows examples of the essential Couchbase{nbsp}Lite operations on Android:
 
 * Initialize the library
-* Create database
-* Create collection
+* Create a database
+* Create a collection
 * Create a document
 * Retrieve a document
 * Update a document
 * Query documents
 * Create and run a replicator
 
-Whilst no exemplar of a real application, it will give you a good idea how to get started using Couchbase Lite.
-
+The replicator is optional, and the sample leaves it off.
+To turn it on, see <<using-sync-gateway>>.
 
 [#add-the-app-to-your-own-project]
 == Add the App to Your Own Project
 
-
-. Create a new 'empty activity' project
- in Android Studio
-. Create a new Application class, similar to the GettingStartedApplication class
-. Copy the DBManager class to your project
-. Create a ViewModel and an Activity, like the ones in the sample
-. Build and run. +
+. Create a new *Empty Views Activity* project in Android Studio
+. xref:android:gs-install.adoc[Add Couchbase{nbsp}Lite to the project]. +
+The Kotlin sample also uses Koin: copy its dependencies from the sample's app-level `build.gradle`
+. Create a new Application class, similar to the `GettingStartedApplication` class, and name it in the `android:name` attribute of the `application` element in the manifest
+. Copy the `DBManager` class to your project
+. Create a ViewModel, an Activity, and its layout, like the ones in the sample
+. Build and run
++
 You should be able to create a document and persist it to the database.
 
-
 [#sample-code-in-detail]
-=== Sample Code in Detail
+== Sample Code in Detail
+
 [#ex-test-code]
 ====
 [tabs]
 =====
-
-
 Kotlin::
 +
 --
@@ -95,7 +80,6 @@ include::example$GetStartedKotlin/app/src/main/java/com/couchbase/android/getsta
 ----
 --
 
-
 Java::
 +
 --
@@ -104,29 +88,37 @@ Java::
 include::example$GetStartedJava/app/src/main/java/com/couchbase/android/getstarted/java/DBManager.java[tag="getting-started"]
 ----
 --
-
-
 =====
-<.> Initialize the Library
+<.> Initialize the library
 <.> Create a database
 <.> Create a collection
 <.> Create a new document
-<.> Retrieve document from the database collection and log it
-<.> Retrieve the document as mutable, change the `language` to `Kotlin` and update it
-<.> Query the collection for documents with language == "Java" and log the count
-<.> Optionally, initiate a replication
+<.> Retrieve the document from the collection and log it
+<.> Retrieve the document as mutable, change `language` to `Kotlin`, and update it
+<.> Query the collection for documents where `language` is `Kotlin`, and log the count
+<.> Optionally, start a replication
 ====
 
-[#snags-and-pitfalls]
-== Snags and Pitfalls
+[#java-versions]
+== Java Versions
 
+Couchbase{nbsp}Lite for Android is compiled for Java 11.
+Set `compileOptions` and the Kotlin `jvmTarget` in your app to 11 or higher.
 
-Mostly around Gradle and versions.
-You may find you need to change IDE Build Tools settings to use Java 11 for Gradle, for instance.
+Android Gradle Plugin 8.0 and later run on JDK 17 or later.
+To check the JDK that Android Studio uses for Gradle, go to *Settings* > *Build, Execution, Deployment* > *Build Tools* > *Gradle*.
 
-Using this app with Sync Gateway and Couchbase Server obviously requires you have, or install, working versions of both.
-See also -- xref:sync-gateway::get-started-install.adoc[Install Sync Gateway]
+[#using-sync-gateway]
+== Using Sync Gateway
 
+To run the sample's replicator, you need Sync Gateway and Couchbase Server.
+See xref:sync-gateway:start-here:get-started-install.adoc[Install Sync Gateway].
+
+. In the sample's `MainViewModel` class, set `SG_URI` to the address of your Sync Gateway database, as seen from the device or emulator
+. In its `DBManager` class, set the username and password
+. For a `ws://` address, add `android:usesCleartextTraffic="true"` to the `application` element of the manifest, for testing
+
+To sync with Couchbase Capella, see xref:android:tutorial-cloud-sync.adoc[Add Cloud Sync].
 
 [#related-content]
 == Related Content
@@ -139,8 +131,9 @@ See also -- xref:sync-gateway::get-started-install.adoc[Install Sync Gateway]
 .How to . . .
 * xref:android:gs-prereqs.adoc[Prerequisites]
 * xref:android:gs-install.adoc[Install]
-* xref:android:gs-build.adoc[Build and Run]
-
+* xref:android:gs-five-minutes.adoc[Quick Start]
+* xref:android:tutorial-cloud-sync.adoc[Add Cloud Sync]
+* xref:android:gs-build.adoc[Getting Started App]
 
 .
 
@@ -155,7 +148,6 @@ See also -- xref:sync-gateway::get-started-install.adoc[Install Sync Gateway]
 
 .
 
-
 [.column]
 ====== {empty}
 .Dive Deeper . . .
@@ -165,9 +157,6 @@ https://docs.couchbase.com/tutorials/[Tutorials]
 
 .
 
-
 ++++
 </div>
 ++++
-
-
