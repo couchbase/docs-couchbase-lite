@@ -1020,6 +1020,18 @@
     // end::fts-query_Querybuilder[]
 }
 
+- (void) dontTestCreateFullTextIndexLanguage {
+    NSError *error;
+    // tag::fts-index-language[]
+    CBLFullTextIndexConfiguration *config =
+      [[CBLFullTextIndexConfiguration alloc] initWithExpression:@[@"overview"]
+                                                  ignoreAccents:YES
+                                                       language:@"en"];
+
+    [self.collection createIndexWithName:@"overviewFTSIndex" config:config error:&error];
+    // end::fts-index-language[]
+}
+
 - (void) dontTestPredictiveModel {
     NSError *error;
     // tag::register-model[]
