@@ -1411,50 +1411,26 @@ class SampleCodeTest {
         guard let collection = try? self.database.defaultCollection() else {
             fatalError("For sample code snippet, collection should be present!")
         }
-        let query = QueryBuilder.select(SelectResult.all()).from(DataSource.collection(collection))
-        var hotels = [String:Hotel]()
         // tag::query-access-json[]
+        let query = QueryBuilder
+            .select(SelectResult.expression(Meta.id),
+                    SelectResult.property("name"),
+                    SelectResult.property("city"),
+                    SelectResult.property("type"))
+            .from(DataSource.collection(collection))
 
-        // In this example the Hotel class is defined using Codable
-        //
-        // class Hotel : Codable {
-        //   var id : String = "undefined"
-        //   var type : String = "hotel"
-        //   var name : String = "undefined"
-        //   var city : String = "undefined"
-        //   var country : String = "undefined"
-        //   var description : String? = ""
-        //   var text : String? = ""
-        //   ... other class content
-        // }
+        for result in try query.execute() {
+            // Get the result as a JSON string
+            let json = result.toJSON()
 
-        let results = try query.execute()
-        for row in  results {
-
-            // get the result into a JSON String
-            let jsonString = row.toJSON()
-
-            let thisJsonObj:Dictionary =
-            try (JSONSerialization.jsonObject(
-                with: jsonString.data(using: .utf8)!,
-                options: .allowFragments)
-                 as? [String: Any])!
-
-            // Use Json Object to populate Native object
-            // Use Codable class to unpack JSON data to native object
-            var this_hotel: Hotel = try JSONDecoder().decode(Hotel.self, from: jsonString.data(using: .utf8)!) // <.>
-
-            // ALTERNATIVELY unpack in steps
-            this_hotel.id = thisJsonObj["id"] as! String
-            this_hotel.name = thisJsonObj["name"] as? String
-            this_hotel.type = thisJsonObj["type"] as? String
-            this_hotel.city = thisJsonObj["city"] as? String
-            hotels[this_hotel.id] = this_hotel
-
-        } // end for
-
+            // Pass the string to an API that takes JSON
+            sendToWebService(json)
+        }
         // end::query-access-json[]
     }
+
+    // Stands for your own code that takes a JSON string
+    func sendToWebService(_ json: String) { }
 
     func dontTestQuerySyntaxProps() throws {
         // tag::query-syntax-props[]

@@ -1769,29 +1769,32 @@
     } // end for
 
     // end::query-access-all[]
+}
+
+- (void) dontTestQueryAccessJson {
+    NSError *error;
+    CBLCollection *collection = [self.database defaultCollection:&error];
 
     // tag::query-access-json[]
-    CBLQueryResultSet *rs = [query execute:&error];
-    for (CBLQueryResult *result in rs) {
+    CBLQuery *query = [CBLQueryBuilder select:@[[CBLQuerySelectResult expression:[CBLQueryMeta id]],
+                                                [CBLQuerySelectResult property:@"name"],
+                                                [CBLQuerySelectResult property:@"city"],
+                                                [CBLQuerySelectResult property:@"type"]]
+                                         from:[CBLQueryDataSource collection:collection]];
 
-        // Get result as a JSON string
+    CBLQueryResultSet *results = [query execute:&error];
+    for (CBLQueryResult *result in results) {
+        // Get the result as a JSON string
         NSString *json = [result toJSON];
 
-        // Get an native Obj-C object from the Json String
-        NSDictionary *dict = [NSJSONSerialization JSONObjectWithData:[json dataUsingEncoding:NSUTF8StringEncoding]
-                                                                         options:NSJSONReadingAllowFragments
-                                                                           error:&error];
-
-        // Log generated Json and Native objects
-        // For demo/example purposes
-        NSLog(@"Json String %@", json);
-        NSLog(@"Native Object %@", dict);
-
-    }; // end for
-
+        // Pass the string to an API that takes JSON
+        [self sendToWebService:json];
+    }
     // end::query-access-json[]
+}
 
-} // end function
+// Stands for your own code that takes a JSON string
+- (void) sendToWebService: (NSString *)json { }
 
 - (void) dontTestQuerySyntaxAndAccessProps {
     NSError *error = nil;
