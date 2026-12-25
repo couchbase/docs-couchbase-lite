@@ -306,7 +306,8 @@ For more information, see xref:sync-gateway:manage:resync.adoc[Resync].
 The replicator records its progress in a checkpoint, and continues from there each time it starts.
 A document that a push or pull filter skipped is behind the checkpoint, so it does not sync when you change or remove the filter.
 
-To check every document again, reset the checkpoint once:
+To check every document again, reset the checkpoint once.
+Stop the replicator and wait for the status `stopped`, then start it with a reset:
 
 [source, swift]
 ----
