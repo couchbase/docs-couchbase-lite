@@ -742,17 +742,36 @@ The string literal represents a string or sequence of characters.
 
 [source,sql]
 ----
-“characters” |  ‘characters’ <.>
+"characters" |  'characters' <.>
 ----
 
 <.> The string literal can be double-quoted as well as single-quoted.
+
+To include the enclosing quote character in the string, write it twice.
+Write the other quote character once, as normal.
+A backslash (`+\+`) does not escape a quote character in a string literal.
 
 [#example-6]
 ==== Example
 [source,sql]
 ----
-SELECT firstName, lastName FROM db WHERE middleName = “middle”
-SELECT firstName, lastName FROM db WHERE middleName = ‘middle’
+SELECT firstName, lastName FROM db WHERE middleName = "middle"
+SELECT firstName, lastName FROM db WHERE middleName = 'middle'
+----
+
+Both of these queries match the value `+O'Brien+`:
+
+[source,sql]
+----
+SELECT firstName, lastName FROM db WHERE lastName = 'O''Brien'
+SELECT firstName, lastName FROM db WHERE lastName = "O'Brien"
+----
+
+This query matches the value `+15" display+`:
+
+[source,sql]
+----
+SELECT name FROM db WHERE description = "15"" display"
 ----
 
 [#lbl-lit-null]
