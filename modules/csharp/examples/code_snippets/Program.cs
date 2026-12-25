@@ -349,6 +349,23 @@ namespace api_walkthrough
             // end::scopes-manage-list[]
         }
 
+        private static void CollectionChangeListener()
+        {
+            var collection = Database!.GetDefaultCollection();
+
+            // tag::scopes-manage-change-listener[]
+            var token = collection.AddChangeListener((_, args) =>
+            {
+                foreach (var id in args.DocumentIDs) {
+                    Console.WriteLine($"Changed in {args.Collection.Name}: {id}");
+                }
+            });
+
+            // When you no longer need the changes
+            token.Remove();
+            // end::scopes-manage-change-listener[]
+        }
+
         private static void ChangeLogging()
         {
             // tag::logging[]

@@ -664,6 +664,20 @@ class CollectionExamples {
         }
         // end::scopes-manage-list[]
     }
+
+    // Listen for changes to the documents in a collection
+    fun listenForCollectionChanges(collection: Collection) {
+        // tag::scopes-manage-change-listener[]
+        val token = collection.addChangeListener { change ->
+            change.documentIDs.forEach { docId ->
+                log("Changed in ${change.collection.name}: $docId")
+            }
+        }
+
+        // When you no longer need the changes
+        token.remove()
+        // end::scopes-manage-change-listener[]
+    }
 }
 //
 // Copyright (c) 2021 Couchbase, Inc All rights reserved.
