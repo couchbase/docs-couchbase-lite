@@ -610,6 +610,45 @@ static void update_document() {
     // end::update-document[]
 }
 
+static void delete_document() {
+    CBLCollection* collection = CBLDatabase_DefaultCollection(kDatabase, NULL);
+
+    // tag::delete-document[]
+    CBLError err = {};
+    const CBLDocument* document = CBLCollection_GetDocument(collection, FLSTR("task-001"), &err);
+    if (document) {
+        CBLCollection_DeleteDocument(collection, document, &err);
+        CBLDocument_Release(document);
+    }
+    // end::delete-document[]
+}
+
+static void delete_document_fail_on_conflict() {
+    CBLCollection* collection = CBLDatabase_DefaultCollection(kDatabase, NULL);
+
+    // tag::delete-document-concurrency[]
+    CBLError err = {};
+    const CBLDocument* document = CBLCollection_GetDocument(collection, FLSTR("task-001"), &err);
+    if (document) {
+        bool deleted = CBLCollection_DeleteDocumentWithConcurrencyControl(collection, document,
+            kCBLConcurrencyControlFailOnConflict, &err);
+        if (!deleted && err.domain == kCBLDomain && err.code == kCBLErrorConflict) {
+            printf("The document changed after it was read.\n");
+        }
+        CBLDocument_Release(document);
+    }
+    // end::delete-document-concurrency[]
+}
+
+static void purge_document() {
+    CBLCollection* collection = CBLDatabase_DefaultCollection(kDatabase, NULL);
+
+    // tag::purge-document[]
+    CBLError err = {};
+    CBLCollection_PurgeDocumentByID(collection, FLSTR("task-001"), &err);
+    // end::purge-document[]
+}
+
 // Note use_typed_accessors not applicable
 
 static void do_batch_operation() {

@@ -587,6 +587,7 @@ import com.couchbase.codesnippets.utils.Logger;
 import com.couchbase.codesnippets.utils.Utils;
 import com.couchbase.lite.Blob;
 import com.couchbase.lite.Collection;
+import com.couchbase.lite.ConcurrencyControl;
 import com.couchbase.lite.Conflict;
 import com.couchbase.lite.ConflictResolver;
 import com.couchbase.lite.CouchbaseLiteException;
@@ -756,6 +757,30 @@ public class Examples {
         mutableDocument.setString("name", "apples");
         collection.save(mutableDocument);
         // end::update-document[]
+    }
+
+    public void deleteDocumentExample(Collection collection) throws CouchbaseLiteException {
+        // tag::delete-document[]
+        Document document = collection.getDocument("task-001");
+        if (document != null) {
+            collection.delete(document);
+        }
+        // end::delete-document[]
+    }
+
+    public void deleteDocumentFailOnConflictExample(Collection collection) throws CouchbaseLiteException {
+        // tag::delete-document-concurrency[]
+        Document document = collection.getDocument("task-001");
+        if (document != null && !collection.delete(document, ConcurrencyControl.FAIL_ON_CONFLICT)) {
+            System.out.println("The document changed after it was read.");
+        }
+        // end::delete-document-concurrency[]
+    }
+
+    public void purgeDocumentExample(Collection collection) throws CouchbaseLiteException {
+        // tag::purge-document[]
+        collection.purge("task-001");
+        // end::purge-document[]
     }
 
     public void typedAccessorsExample() {
