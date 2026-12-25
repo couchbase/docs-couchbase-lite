@@ -1425,6 +1425,36 @@
     NSLog(@"print to aviod warning %@", config.description);
 }
 
+- (void) dontTestConfigureCollections {
+    NSError *error = nil;
+    NSURL *url = [NSURL URLWithString:@"ws://10.0.2.2:4984/travel-sample"];
+    CBLURLEndpoint *targetEndpoint = [[CBLURLEndpoint alloc] initWithURL:url];
+
+    // tag::configure-collections[]
+    // Create the collections, or get them if they already exist
+    CBLCollection *hotels = [self.database createCollectionWithName:@"hotels"
+                                                              scope:@"travel" error:&error];
+    CBLCollection *bookings = [self.database createCollectionWithName:@"bookings"
+                                                                scope:@"travel" error:&error];
+
+    // Sync all the hotels
+    CBLCollectionConfiguration *hotelsConfig =
+        [[CBLCollectionConfiguration alloc] initWithCollection:hotels];
+
+    // Sync the bookings, but do not push drafts
+    CBLCollectionConfiguration *bookingsConfig =
+        [[CBLCollectionConfiguration alloc] initWithCollection:bookings];
+    bookingsConfig.pushFilter = ^BOOL(CBLDocument *document, CBLDocumentFlags flags) {
+        return ![[document stringForKey:@"status"] isEqualToString:@"draft"];
+    };
+
+    CBLReplicatorConfiguration *config = [[CBLReplicatorConfiguration alloc]
+                                          initWithCollections:@[hotelsConfig, bookingsConfig]
+                                          target:targetEndpoint];
+    // end::configure-collections[]
+    NSLog(@"%@", config.description);
+}
+
 - (void) dontTestReplicationBasicAuthentication {
     // tag::basic-authentication[]
     NSURL *url = [NSURL URLWithString:@"ws://localhost:4984/db"];

@@ -1884,6 +1884,41 @@ static void date_getter() {
     // end::date-getter[]
 }
 
+// tag::configure-collections[]
+// Do not push drafts
+static bool skipDrafts(void* context, CBLDocument* document, CBLDocumentFlags flags)
+{
+    FLString status = FLValue_AsString(FLDict_Get(CBLDocument_Properties(document), FLSTR("status")));
+    return !FLSlice_Equal(status, FLSTR("draft"));
+}
+
+// end::configure-collections[]
+static void docs_configure_collections(CBLDatabase* database, CBLEndpoint* target)
+{
+    // tag::configure-collections[]
+    // Create the collections, or get them if they already exist
+    CBLError err = {};
+    CBLCollection* hotels =
+        CBLDatabase_CreateCollection(database, FLSTR("hotels"), FLSTR("travel"), &err);
+    CBLCollection* bookings =
+        CBLDatabase_CreateCollection(database, FLSTR("bookings"), FLSTR("travel"), &err);
+
+    CBLCollectionConfiguration collections[2] = {};
+
+    // Sync all the hotels
+    collections[0].collection = hotels;
+
+    // Sync the bookings, but do not push drafts
+    collections[1].collection = bookings;
+    collections[1].pushFilter = skipDrafts;
+
+    CBLReplicatorConfiguration config = {};
+    config.collections = collections;
+    config.collectionCount = 2;
+    config.endpoint = target;
+    // end::configure-collections[]
+}
+
 // DOCS NOTE
 // Page=Data Sync >> Configuration Summary
 // URL=https://docs.couchbase.com/couchbase-lite/current/c/replication.html#configuration-summary

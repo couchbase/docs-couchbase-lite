@@ -2563,6 +2563,7 @@ import com.couchbase.codesnippets.util.log
 import com.couchbase.lite.BasicAuthenticator
 import com.couchbase.lite.ClientCertificateAuthenticator
 import com.couchbase.lite.Collection
+import com.couchbase.lite.CollectionConfiguration
 import com.couchbase.lite.CollectionConfigurationFactory
 import com.couchbase.lite.CouchbaseLiteException
 import com.couchbase.lite.Database
@@ -2816,6 +2817,26 @@ class ReplicationExamples {
             target = URLEndpoint(URI("wss://10.0.2.2:8954/travel-sample")) // <.>
         )
         // end::sgw-act-rep-initialize[]
+    }
+
+    fun configureCollectionsExample(database: Database, targetEndpoint: URLEndpoint) {
+        // tag::configure-collections[]
+        // Create the collections, or get them if they already exist
+        val hotels = database.createCollection("hotels", "travel")
+        val bookings = database.createCollection("bookings", "travel")
+
+        // Sync all the hotels
+        val hotelsConfig = CollectionConfiguration(hotels)
+
+        // Sync the bookings, but do not push drafts
+        val bookingsConfig = CollectionConfiguration(bookings)
+            .setPushFilter { document, _ -> document.getString("status") != "draft" }
+
+        val config = ReplicatorConfigurationFactory.newConfig(
+            collections = setOf(hotelsConfig, bookingsConfig),
+            target = targetEndpoint
+        )
+        // end::configure-collections[]
     }
 
     fun p2pReplicatorStatusExample(repl: Replicator) {

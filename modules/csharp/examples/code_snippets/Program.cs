@@ -1682,7 +1682,7 @@ namespace api_walkthrough
             var collectionConfig = new CollectionConfiguration(collection)
             {
                 // tag::p2p-act-rep-config-cont[]
-                // Configure Sync Mode
+                // Optionally set a conflict resolver
                 ConflictResolver = new LocalWinConflictResolver() // <.>
                 // end::p2p-act-rep-config-cont[]
             };
@@ -2397,6 +2397,29 @@ public class MyClass
         var replConfig = new ReplicatorConfiguration(collectionConfig, url);
 
         // end::sgw-act-rep-initialize[]
+    }
+
+    public void ConfigureCollections()
+    {
+        var database = Database!;
+        var targetEndpoint = new URLEndpoint(new Uri("wss://10.0.2.2:4984/travel-sample"));
+
+        // tag::configure-collections[]
+        // Create the collections, or get them if they already exist
+        var hotels = database.CreateCollection("hotels", "travel");
+        var bookings = database.CreateCollection("bookings", "travel");
+
+        // Sync all the hotels
+        var hotelsConfig = new CollectionConfiguration(hotels);
+
+        // Sync the bookings, but do not push drafts
+        var bookingsConfig = new CollectionConfiguration(bookings)
+        {
+            PushFilter = (document, flags) => document.GetString("status") != "draft"
+        };
+
+        var config = new ReplicatorConfiguration([hotelsConfig, bookingsConfig], targetEndpoint);
+        // end::configure-collections[]
     }
 
     // tag::custom-log-sink

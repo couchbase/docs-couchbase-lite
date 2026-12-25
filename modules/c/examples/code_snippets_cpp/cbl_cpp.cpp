@@ -498,6 +498,25 @@ static void sgw_act_rep_initialize() {
     // end::sgw-act-rep-initialize[]
 }
 
+static void configure_collections(cbl::Database database, cbl::Endpoint target) {
+    // tag::configure-collections[]
+    // Create the collections, or get them if they already exist
+    cbl::Collection hotels = database.createCollection("hotels", "travel");
+    cbl::Collection bookings = database.createCollection("bookings", "travel");
+
+    // Sync all the hotels
+    cbl::CollectionConfiguration hotelsConfig(hotels);
+
+    // Sync the bookings, but do not push drafts
+    cbl::CollectionConfiguration bookingsConfig(bookings);
+    bookingsConfig.pushFilter = [](cbl::Document document, CBLDocumentFlags flags) {
+        return document["status"].asString() != "draft";
+    };
+
+    cbl::ReplicatorConfiguration config({ hotelsConfig, bookingsConfig }, target);
+    // end::configure-collections[]
+}
+
 static void p2p_act_rep_config_cont() {
     cbl::Database database("mydb");
     cbl::Collection collection = database.getDefaultCollection();
