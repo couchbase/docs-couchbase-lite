@@ -279,6 +279,7 @@ import org.jetbrains.annotations.NotNull;
 
 import com.couchbase.lite.Array;
 import com.couchbase.lite.Collection;
+import com.couchbase.lite.CouchbaseLite;
 import com.couchbase.lite.CouchbaseLiteException;
 import com.couchbase.lite.Database;
 import com.couchbase.lite.Dictionary;
@@ -297,58 +298,61 @@ public class BasicExamples {
 
         public void datatypeUsage() throws CouchbaseLiteException {
             // tag::datatype_usage_createdb[]
+            // Initialize Couchbase Lite, once, before any other call
+            CouchbaseLite.init();
+
             // Get the database (and create it if it doesn’t exist).
             Database database = new Database("getting-started");
-            try (Collection collection = database.getCollection("myCollection")) {
-                if (collection == null) { throw new IllegalStateException("collection not found"); }
 
-                // end::datatype_usage_createdb[]
-                // tag::datatype_usage_createdoc[]
-                // Create your new document
-                MutableDocument mutableDoc = new MutableDocument();
+            // Get the collection (and create it if it doesn’t exist).
+            Collection collection = database.createCollection("myCollection");
 
-                // end::datatype_usage_createdoc[]
-                // tag::datatype_usage_mutdict[]
-                // Create a new mutable dictionary and populate some keys/values
-                MutableDictionary address = new MutableDictionary();
-                address.setString("street", "1 Main st.");
-                address.setString("city", "San Francisco");
-                address.setString("state", "CA");
-                address.setString("country", "USA");
-                address.setString("code", "90210");
+            // end::datatype_usage_createdb[]
+            // tag::datatype_usage_createdoc[]
+            // Create your new document
+            MutableDocument mutableDoc = new MutableDocument();
 
-                // end::datatype_usage_mutdict[]
-                // tag::datatype_usage_mutarray[]
-                // Create and populate mutable array
-                MutableArray phones = new MutableArray();
-                phones.addString("650-000-0000");
-                phones.addString("650-000-0001");
+            // end::datatype_usage_createdoc[]
+            // tag::datatype_usage_mutdict[]
+            // Create a new mutable dictionary and populate some keys/values
+            MutableDictionary address = new MutableDictionary();
+            address.setString("street", "1 Main st.");
+            address.setString("city", "San Francisco");
+            address.setString("state", "CA");
+            address.setString("country", "USA");
+            address.setString("code", "90210");
 
-                // end::datatype_usage_mutarray[]
-                // tag::datatype_usage_populate[]
-                // Initialize and populate the document
+            // end::datatype_usage_mutdict[]
+            // tag::datatype_usage_mutarray[]
+            // Create and populate mutable array
+            MutableArray phones = new MutableArray();
+            phones.addString("650-000-0000");
+            phones.addString("650-000-0001");
 
-                // Add document type to document properties <.>
-                mutableDoc.setString("type", "hotel");
+            // end::datatype_usage_mutarray[]
+            // tag::datatype_usage_populate[]
+            // Initialize and populate the document
 
-                // Add hotel name string to document properties <.>
-                mutableDoc.setString("name", "Hotel Java Mo");
+            // Add document type to document properties <.>
+            mutableDoc.setString("type", "hotel");
 
-                // Add float to document properties <.>
-                mutableDoc.setFloat("room_rate", 121.75F);
+            // Add hotel name string to document properties <.>
+            mutableDoc.setString("name", "Hotel Java Mo");
 
-                // Add dictionary to document's properties <.>
-                mutableDoc.setDictionary("address", address);
+            // Add float to document properties <.>
+            mutableDoc.setFloat("room_rate", 121.75F);
 
-                // Add array to document's properties <.>
-                mutableDoc.setArray("phones", phones);
+            // Add dictionary to document's properties <.>
+            mutableDoc.setDictionary("address", address);
 
-                // end::datatype_usage_populate[]
-                // tag::datatype_usage_persist[]
-                // Save the document changes <.>
-                collection.save(mutableDoc);
-                // end::datatype_usage_persist[]
-            }
+            // Add array to document's properties <.>
+            mutableDoc.setArray("phones", phones);
+
+            // end::datatype_usage_populate[]
+            // tag::datatype_usage_persist[]
+            // Save the document changes <.>
+            collection.save(mutableDoc);
+            // end::datatype_usage_persist[]
 
             // tag::datatype_usage_closedb[]
             // Close the database <.>
@@ -564,7 +568,6 @@ import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
-import com.couchbase.codesnippets.utils.Logger;
 import com.couchbase.codesnippets.utils.Utils;
 import com.couchbase.lite.Blob;
 import com.couchbase.lite.Collection;
@@ -740,9 +743,8 @@ public class Examples {
     }
 
     public void typedAccessorsExample() {
-        MutableDocument newTask = new MutableDocument();
-
         // tag::date-getter[]
+        MutableDocument newTask = new MutableDocument();
         newTask.setValue("createdAt", new Date());
         Date date = newTask.getDate("createdAt");
         // end::date-getter[]
@@ -789,11 +791,11 @@ public class Examples {
                 try {
                     Document doc = collection.getDocument(docId);
                     if (doc != null) {
-                        Logger.log("Status: " + doc.getString("verified_account"));
+                        System.out.println("Status: " + doc.getString("verified_account"));
                     }
                 }
                 catch (CouchbaseLiteException e) {
-                    Logger.log("Failed getting doc : " + docId);
+                    System.out.println("Failed getting doc : " + docId);
                 }
             });
         // end::document-listener[]
@@ -1204,6 +1206,77 @@ public class Hotel {
             && Objects.equals(id, hotel.id);
     }
 }//
+// Copyright (c) 2026 Couchbase, Inc All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+// http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+package com.couchbase.codesnippets;
+
+// tag::hotel-example[]
+import com.couchbase.lite.Collection;
+import com.couchbase.lite.CouchbaseLite;
+import com.couchbase.lite.CouchbaseLiteException;
+import com.couchbase.lite.Database;
+import com.couchbase.lite.Document;
+import com.couchbase.lite.MutableArray;
+import com.couchbase.lite.MutableDictionary;
+import com.couchbase.lite.MutableDocument;
+
+public class HotelExample {
+    public static void main(String[] args) throws CouchbaseLiteException {
+        // Initialize Couchbase Lite, once, before any other call
+        CouchbaseLite.init();
+
+        // Open the database and the collection, and create them if they do not exist
+        Database database = new Database("getting-started");
+        Collection collection = database.createCollection("myCollection");
+
+        // Create the document
+        MutableDocument mutableDoc = new MutableDocument();
+
+        // Create a dictionary
+        MutableDictionary address = new MutableDictionary();
+        address.setString("street", "1 Main st.");
+        address.setString("city", "San Francisco");
+        address.setString("state", "CA");
+        address.setString("country", "USA");
+        address.setString("code", "90210");
+
+        // Create an array
+        MutableArray phones = new MutableArray();
+        phones.addString("650-000-0000");
+        phones.addString("650-000-0001");
+
+        // Populate the document
+        mutableDoc.setString("type", "hotel");
+        mutableDoc.setString("name", "Hotel Java Mo");
+        mutableDoc.setFloat("room_rate", 121.75F);
+        mutableDoc.setDictionary("address", address);
+        mutableDoc.setArray("phones", phones);
+
+        // Save the document
+        collection.save(mutableDoc);
+
+        // Read the document back
+        Document hotel = collection.getDocument(mutableDoc.getId());
+        System.out.println(hotel.getId() + " " + hotel.toJSON());
+
+        // Close the database
+        database.close();
+    }
+}
+// end::hotel-example[]
+//
 // Copyright (c) 2021 Couchbase, Inc All rights reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
@@ -1225,7 +1298,6 @@ import java.util.Map;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import com.couchbase.codesnippets.utils.Logger;
 import com.couchbase.lite.Array;
 import com.couchbase.lite.Blob;
 import com.couchbase.lite.Collection;
@@ -1246,29 +1318,24 @@ import com.couchbase.lite.SelectResult;
 
 @SuppressWarnings({"unused", "ConstantConditions"})
 public class JSONExamples {
-    public static final String JSON
-        = "[{\"id\":\"1000\",\"type\":\"hotel\",\"name\":\"Hotel Ted\",\"city\":\"Paris\","
-        + "\"country\":\"France\",\"description\":\"Undefined description for Hotel Ted\"},"
-        + "{\"id\":\"1001\",\"type\":\"hotel\",\"name\":\"Hotel Fred\",\"city\":\"London\","
-        + "\"country\":\"England\",\"description\":\"Undefined description for Hotel Fred\"},"
-        + "{\"id\":\"1002\",\"type\":\"hotel\",\"name\":\"Hotel Ned\",\"city\":\"Balmain\","
-        + "\"country\":\"Australia\",\"description\":\"Undefined description for Hotel Ned\","
-        + "\"features\":[\"Cable TV\",\"Toaster\",\"Microwave\"]}]";
-
     public void jsonArrayExample(Collection collection) throws CouchbaseLiteException {
         // tag::tojson-array[]
         // github tag=tojson-array
-        final MutableArray mArray = new MutableArray(JSON); // <.>
+        final String json = "[{\"id\":\"1000\",\"type\":\"hotel\",\"name\":\"Hotel Ted\"},"
+            + "{\"id\":\"1002\",\"type\":\"hotel\",\"name\":\"Hotel Ned\","
+            + "\"features\":[\"Cable TV\",\"Toaster\",\"Microwave\"]}]";
+
+        final MutableArray mArray = new MutableArray(json); // <.>
 
         for (int i = 0; i < mArray.count(); i++) { // <.>
             final Dictionary dict = mArray.getDictionary(i);
-            Logger.log(dict.getString("name"));
+            System.out.println(dict.getString("name"));
             collection.save(new MutableDocument(dict.getString("id"), dict.toMap()));
         }
 
         final Array features = collection.getDocument("1002").getArray("features");
-        for (Object feature: features.toList()) { Logger.log(feature.toString()); }
-        Logger.log(features.toJSON()); // <.>
+        for (Object feature: features.toList()) { System.out.println(feature.toString()); }
+        System.out.println(features.toJSON()); // <.>
         // end::tojson-array[]
     }
 
@@ -1286,36 +1353,42 @@ public class JSONExamples {
     public void jsonDictionaryExample(Database db) {
         // tag::tojson-dictionary[]
         // github tag=tojson-dictionary
-        final MutableDictionary mDict = new MutableDictionary(JSON); // <.>
-        Logger.log(mDict.toString());
+        final String json = "{\"id\":\"1002\",\"type\":\"hotel\",\"name\":\"Hotel Ned\","
+            + "\"city\":\"Balmain\",\"country\":\"Australia\"}";
 
-        Logger.log("Details for: " + mDict.getString("name"));
+        final MutableDictionary mDict = new MutableDictionary(json); // <.>
+        System.out.println(mDict.toString());
+
+        System.out.println("Details for: " + mDict.getString("name"));
         for (String key: mDict.getKeys()) {
-            Logger.log(key + " => " + mDict.getValue(key));
+            System.out.println(key + " => " + mDict.getValue(key));
         }
         // end::tojson-dictionary[]
     }
 
-    public void jsonDocumentExample(Collection srcColl, Collection dstColl) throws CouchbaseLiteException {
+    public void jsonDocumentExample(Database database, Collection collection) throws CouchbaseLiteException {
         // tag::tojson-document[]
         // github tag=tojson-document
+        // Copy the documents to a second collection
+        final Collection hotelCopies = database.createCollection("hotelCopies");
+
         final Query listQuery = QueryBuilder
             .select(SelectResult.expression(Meta.id).as("metaId"))
-            .from(DataSource.collection(srcColl));
+            .from(DataSource.collection(collection));
 
         try (ResultSet results = listQuery.execute()) {
             for (Result row: results) {
                 final String thisId = row.getString("metaId");
 
-                final String json = srcColl.getDocument(thisId).toJSON(); // <.>
-                Logger.log("JSON String = " + json);
+                final String json = collection.getDocument(thisId).toJSON(); // <.>
+                System.out.println("JSON String = " + json);
 
                 final MutableDocument hotelFromJSON = new MutableDocument(thisId, json); // <.>
 
-                dstColl.save(hotelFromJSON);
+                hotelCopies.save(hotelFromJSON);
 
-                for (Map.Entry<String, Object> entry: dstColl.getDocument(thisId).toMap().entrySet()) {
-                    Logger.log(entry.getKey() + " => " + entry.getValue()); // <.>
+                for (Map.Entry<String, Object> entry: hotelCopies.getDocument(thisId).toMap().entrySet()) {
+                    System.out.println(entry.getKey() + " => " + entry.getValue()); // <.>
                 }
             }
         }
