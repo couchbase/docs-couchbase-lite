@@ -63,7 +63,7 @@ The API uses query statements of the form shown in xref:java:query-n1ql-mobile.a
 [source, SQL, subs="+attributes, +macros"]
 ----
 SELECT ____
-FROM 'data-source'
+FROM `data-source`
 WHERE ____,
 JOIN ____
 GROUP BY ____
@@ -243,6 +243,10 @@ A datasource can be:
 * < scope-name >.< collection-name > : a collection in a scope
 * < collection-name > : a collection in the default scope
 
+If a name contains a hyphen, put the name in backticks.
+Put a scope name and a collection name in separate backticks.
+For more information, see xref:java:query-n1ql-mobile.adoc#lbl-exp-ident[].
+
 
 [#arguments-2]
 === Arguments
@@ -267,6 +271,7 @@ SELECT store.name FROM db store
 SELECT name FROM _
 SELECT store.name FROM _ AS store
 SELECT store.name FROM _ store
+SELECT name FROM `my-scope`.`my-collection`
 ----
 
 ====
@@ -318,7 +323,7 @@ SELECT db.prop1, other.prop2 FROM db JOIN db AS other ON db.key = other.key
 
 SELECT db.prop1, other.prop2 FROM db LEFT JOIN db other ON db.key = other.key
 
-SELECT * FROM route r JOIN airline a ON r.airlineid = meta(a).id WHERE a.country = "France"
+SELECT r.*, a.* FROM route r JOIN airline a ON r.airlineid = meta(a).id WHERE a.country = "France"
 ----
 
 
@@ -329,7 +334,7 @@ This example JOINS the document of type `route` with documents of type `airline`
 
 [source, sql]
 ----
-SELECT * FROM travel-sample r JOIN travel-sample a ON r.airlineid = a.meta.id WHERE a.country = "France"
+SELECT r.*, a.* FROM `travel-sample` r JOIN `travel-sample` a ON r.airlineid = meta(a).id WHERE a.country = "France"
 
 ----
 ====
