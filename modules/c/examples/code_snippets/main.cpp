@@ -541,14 +541,14 @@ static void list_scopes_and_collections(){
     // end::scopes-manage-list[]
 }
 
-// tag::scopes-manage-change-listener[]
+// tag::scopes-manage-change-listener-callback[]
 static void collection_listener(void* context, const CBLCollectionChange* change) {
     for (unsigned i = 0; i < change->numDocs; i++) {
         printf("Changed :: %.*s\n", (int)change->docIDs[i].size, (const char *)change->docIDs[i].buf);
     }
 }
+// end::scopes-manage-change-listener-callback[]
 
-// end::scopes-manage-change-listener[]
 static void collection_change_listener() {
     CBLCollection* collection = CBLDatabase_DefaultCollection(kDatabase, NULL);
 
