@@ -1665,6 +1665,21 @@ static void full_text_search() {
     // end::fts-query[]
 }
 
+static void create_full_text_index_language() {
+    CBLCollection* collection = CBLDatabase_DefaultCollection(kDatabase, NULL);
+
+    // tag::fts-index-language[]
+    CBLError err = {};
+    CBLFullTextIndexConfiguration config = {};
+    config.expressionLanguage = kCBLN1QLLanguage;
+    config.expressions = FLSTR("overview");
+    config.language = FLSTR("en");
+    config.ignoreAccents = true;
+
+    CBLCollection_CreateFullTextIndex(collection, FLSTR("overviewFTSIndex"), config, &err);
+    // end::fts-index-language[]
+}
+
 static void start_replication() {
     CBLDatabase* database = kDatabase;
     CBLCollection* collection = CBLDatabase_DefaultCollection(kDatabase, NULL);

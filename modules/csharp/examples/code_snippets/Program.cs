@@ -1030,6 +1030,16 @@ namespace api_walkthrough
             // end::fts-query_Querybuilder[]
         }
 
+        private static void CreateFullTextIndexLanguage()
+        {
+            var collection = _Database.GetDefaultCollection();
+
+            // tag::fts-index-language[]
+            var config = new FullTextIndexConfiguration(new[] { "overview" }, ignoreAccents: true, locale: "en");
+            collection.CreateIndex("overviewFTSIndex", config);
+            // end::fts-index-language[]
+        }
+
         private static void StartReplication()
         {
             var collection = _Database.GetDefaultCollection();

@@ -730,6 +730,13 @@ class SampleCodeTest {
         // end::fts-query_Querybuilder[]
     }
 
+    func dontTestCreateFullTextIndexLanguage() throws {
+        // tag::fts-index-language[]
+        let config = FullTextIndexConfiguration(["overview"], ignoreAccents: true, language: "en")
+        try collection.createIndex(withName: "overviewFTSIndex", config: config)
+        // end::fts-index-language[]
+    }
+
 
     // MARK: toJSON
 
