@@ -48,7 +48,7 @@ Kotlin - Enterprise::
 . Add the following Maven repository to `repositories` in `settings.gradle.kts`.
 Gradle downloads Couchbase{nbsp}Lite from this address when you build the project: +
 `\https://mobile.maven.couchbase.com/maven2/dev/`
-.. If you want to use Vector Search, add the Couchbase Lite Vector Search dependency for architectures other than `x86_64`: `implementation("com.couchbase.lite:couchbase-lite-android-vector-search-arm64:{vs-version-android}")`
+.. If you want to use Vector Search, add the Couchbase Lite Vector Search dependency to your app-level `build.gradle.kts`, for architectures other than `x86_64`: `implementation("com.couchbase.lite:couchbase-lite-android-vector-search-arm64:{vs-version-android}")`
 ... For `x86_64` architectures: `implementation("com.couchbase.lite:couchbase-lite-android-vector-search-x86_64:{vs-version-android}")`
 .. You must then use `CouchbaseLite.enableVectorSearch()` to enable the vector search extension.
 . Build the project and it will pull Couchbase Lite down.
@@ -107,7 +107,7 @@ NOTE: The Kotlin download also includes the Java version of Couchbase Lite for A
 Create or open an existing Android Studio project, and add the following entries to its Gradle build files.
 
 The examples are for Kotlin build files: `settings.gradle.kts` in the project folder, and the app-level `build.gradle.kts` (typically in the *app* folder).
-If your project has Groovy build files, keep the library names shown here and follow the syntax in <<java-step-by-step-install>>.
+If your project has Groovy build files, add the same entries to `settings.gradle` and the app-level `build.gradle`, using the Groovy syntax shown in <<java-step-by-step-install>>.
 
 [tabs]
 =====
@@ -212,7 +212,7 @@ dependencies {
 }
 ----
 +
-.. For x86_64 architectures:
+.. For x86_64 architectures, add the following instead:
 +
 [source,kotlin, subs="attributes+"]
 ----
@@ -223,7 +223,7 @@ dependencies {
 }
 ----
 
-. To activate the extension, the snippet below is required:
+. To activate the extension, add the following to your app code:
 +
 [source,kotlin]
 ----
