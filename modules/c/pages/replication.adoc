@@ -136,6 +136,8 @@ image:ROOT:cbl-replication-scopes-collections-4.png["Syncing scope with user-def
 
 You should configure and initialize a replicator for each Couchbase Lite database instance you want to sync.
 xref:c:replication.adoc#ex-simple-repl[] shows the configuration and initialization process.
+The example uses collections that already exist in the database.
+To create collections and configure them for a replicator, see xref:c:replication.adoc#lbl-cfg-collections[].
 
 NOTE: You need Couchbase Lite 3.1+ and Sync Gateway 3.1+ to use `custom` Scopes and Collections. +
 If you’re using Capella App Services or Sync Gateway releases that are older than version 3.1, you won’t be able to access `custom` Scopes and Collections.
@@ -163,26 +165,25 @@ include::c:example$code_snippets/main.cpp[tags="p2p-act-rep-func", indent=0]
 
 *Notes on Example*
 
-<.> get endpoint for target DB
-<.> Set local database and target endpoint
-<.> The default is to auto-purge documents that this user no longer has access to -- see: xref:c:replication.adoc#anchor-auto-purge-on-revoke[].
-Here we over-ride this behavior by setting its flag false.
-
-<.> Configure how the client will authenticate the server.
-Here we say connect only to servers presenting a self-signed certificate.
-By default, clients accept only servers presenting certificates that can be verified using the OS bundled Root CA Certificates -- see: xref:c:replication.adoc#lbl-svr-auth[].
-<.> Configure the client-authentication credentials (if required).
-These are the credential the client will present to sync{nbsp}gateway if requested to do so. +
-Here we configure to provide _Basic Authentication_ credentials.
-Other options are available -- see: xref:c:replication.adoc#lbl-client-auth[].
-
-<.> Configure how the replication should handle conflict resolution -- see: xref:c:conflict.adoc[Handling Data Conflicts] topic for mor on conflict resolution.
-
-<.> Initialize the replicator using your configuration -- see: xref:c:replication.adoc#lbl-init-repl[].
-
-<.> Optionally, register an observer, which will notify you of changes to the replication status -- see: xref:c:replication.adoc#lbl-repl-mon[]
-
-<.> Start the replicator  -- see: xref:c:replication.adoc#lbl-repl-start[].
+<.> Create the endpoint from the URL of the Sync Gateway or App Services database to sync with.
+See xref:c:replication.adoc#lbl-cfg-tgt[].
+<.> Set the collections to sync and the endpoint.
+See xref:c:replication.adoc#lbl-cfg-collections[].
+<.> Pull changes from the server, and keep the replication running.
+See xref:c:replication.adoc#lbl-cfg-sync[].
+<.> Turn off auto-purge, which is on by default.
+See xref:c:replication.adoc#anchor-auto-purge-on-revoke[].
+<.> Set the credentials to send to the server.
+This example uses Basic authentication.
+See xref:c:replication.adoc#lbl-client-auth[].
+<.> Optionally, set your own conflict resolver on the configuration of the collection.
+See xref:c:conflict.adoc[].
+<.> Create the replicator from the configuration.
+See xref:c:replication.adoc#lbl-init-repl[].
+<.> Optionally, add a listener for changes to the replication status.
+See xref:c:replication.adoc#lbl-repl-mon[].
+<.> Start the replicator.
+See xref:c:replication.adoc#lbl-repl-start[].
 
 
 [#lbl-cfg-repl]
@@ -193,6 +194,7 @@ In this section::
 +
 --
 xref:c:replication.adoc#lbl-cfg-tgt[]
+|  xref:c:replication.adoc#lbl-cfg-collections[]
 |  xref:c:replication.adoc#lbl-cfg-sync[]
 |  xref:c:replication.adoc#lbl-cfg-keep-alive[]
 |  xref:c:replication.adoc#lbl-user-auth[]
@@ -212,9 +214,9 @@ xref:c:replication.adoc#lbl-cfg-tgt[]
 Use the
 Initialize and define the replication configuration with local and remote database locations using the https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-c}{empty}/couchbase-lite-c/C/html/struct_c_b_l_replicator_configuration.html[CBLReplicatorConfiguration] object.
 
-The constructor provides:
+The configuration provides:
 
-* the name of the local database to be sync'd
+* the collections to sync, each with its configuration
 * the server's URL (including the port number and the name of the remote database to sync with)
 +
 --
@@ -251,6 +253,70 @@ include::c:example$code_snippets_cpp/cbl_cpp.cpp[tags=sgw-act-rep-initialize,ind
 
 <.> Note use of the scheme prefix (`wss://`
 to ensure TLS encryption -- strongly recommended in production -- or `ws://`)
+
+
+[#lbl-cfg-collections]
+=== Configure Collections
+
+A replicator syncs the collections in its configuration.
+Create a `CBLReplicationCollection` for each collection, and set the `collections` and `collectionCount` fields of `CBLReplicatorConfiguration`.
+In {cpp}, create a `CollectionConfiguration` for each collection, and pass them to the `ReplicatorConfiguration` constructor.
+All the collections must belong to the same database instance.
+
+.Configure collections for a replicator
+====
+[{tabs}]
+=====
+C::
++
+--
+[source, c]
+----
+include::c:example$code_snippets/main.cpp[tags="configure-collections", indent=0]
+----
+--
+
+C++::
++
+--
+[source, cpp]
+----
+include::c:example$code_snippets_cpp/cbl_cpp.cpp[tags="configure-collections", indent=0]
+----
+--
+=====
+====
+
+Set these options on the configuration of each collection:
+
+[#tbl-collection-options, cols="1,3", options="header"]
+|===
+|Option |Use It To
+
+|`channels`
+|Pull from these Sync Gateway channels.
+See xref:c:replication.adoc#lbl-repl-chan[].
+
+|`documentIDs`
+|Sync these documents and no others.
+
+|`pushFilter`
+|Choose which documents to push.
+See xref:c:replication.adoc#push-filter[].
+
+|`pullFilter`
+|Choose which documents to keep from a pull.
+See xref:c:replication.adoc#pull-filter[].
+
+|`conflictResolver`
+|Resolve conflicts with your own code.
+See xref:c:conflict.adoc[].
+|===
+
+To use the default options for a collection in C, set its `collection` field and leave the other fields empty.
+To change the collections that sync, create a replicator with a new configuration.
+
+To learn how to create collections, see xref:c:scopes-collections-manage.adoc[].
 
 
 [#lbl-network-interface]

@@ -1934,8 +1934,8 @@ class SampleCodeTest {
             fatalError("Invalid URL")
         }
         let targetEndpoint = URLEndpoint(url: targetURL)
-        var config = ReplicatorConfiguration(target: targetEndpoint) // <.>
-        config.addCollection(collection)
+        var collectionConfig = CollectionConfiguration(collection: collection)
+        var config = ReplicatorConfiguration(collections: [collectionConfig], target: targetEndpoint) // <.>
 
         // end::p2p-act-rep-initialize[]
         // tag::p2p-act-rep-config[]
@@ -1967,7 +1967,8 @@ class SampleCodeTest {
         // end::p2p-act-rep-auth[]
         // tag::p2p-act-rep-config-conflict[]
         /* Optionally set custom conflict resolver call back
-         config.conflictResolver = LocalWinConflictResolver()  // <.>
+         Set it before you create the ReplicatorConfiguration above
+         collectionConfig.conflictResolver = LocalWinConflictResolver()  // <.>
          */
 
         // end::p2p-act-rep-config-conflict[]
@@ -2356,10 +2357,33 @@ class SampleCodeTest {
         // tag::sgw-act-rep-initialize[]
         let targetURL = URL(string: "wss://10.1.1.12:8092/travel-sample")!
         let targetEndpoint = URLEndpoint(url: targetURL)
-        var config = ReplicatorConfiguration(target: targetEndpoint) // <.>
-        config.addCollection(collection)
+        let collectionConfig = CollectionConfiguration(collection: collection)
+        let config = ReplicatorConfiguration(collections: [collectionConfig], target: targetEndpoint) // <.>
 
         // end::sgw-act-rep-initialize[]
+    }
+
+    func dontTestConfigureCollections() throws {
+        let targetEndpoint = URLEndpoint(url: URL(string: "wss://10.1.1.12:8092/travel-sample")!)
+
+        // tag::configure-collections[]
+        // Create the collections, or get them if they already exist
+        let hotels = try database.createCollection(name: "hotels", scope: "travel")
+        let bookings = try database.createCollection(name: "bookings", scope: "travel")
+
+        // Sync all the hotels
+        let hotelsConfig = CollectionConfiguration(collection: hotels)
+
+        // Sync the bookings, but do not push drafts
+        var bookingsConfig = CollectionConfiguration(collection: bookings)
+        bookingsConfig.pushFilter = { (document, flags) in
+            return document.string(forKey: "status") != "draft"
+        }
+
+        let config = ReplicatorConfiguration(collections: [hotelsConfig, bookingsConfig],
+                                             target: targetEndpoint)
+        // end::configure-collections[]
+        print(config)
     }
 }
 
