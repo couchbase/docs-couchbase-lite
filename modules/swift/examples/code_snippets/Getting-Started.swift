@@ -67,14 +67,16 @@ class ViewController: UIViewController {
         if replication {
             // Create replicators to push and pull changes to and from the cloud.
             let targetEndpoint = URLEndpoint(url: URL(string: "ws://localhost:4984/getting-started-db")!)
-            var replConfig = ReplicatorConfiguration(target: targetEndpoint)
+            
+            // Create Collection configuration.
+            let colConfig = CollectionConfiguration(collection: collection)
+            
+            // Create replicator configuration with the target endpoint and collection configuration.
+            var replConfig = ReplicatorConfiguration(collections: [colConfig], target: targetEndpoint)
             replConfig.replicatorType = .pushAndPull
             
             // Add authentication.
             replConfig.authenticator = BasicAuthenticator(username: "john", password: "pass")
-
-            // Add collection
-            replConfig.addCollection(collection)
             
             // Create replicator (make sure to add an instance or static variable named replicator)
             let replicator = Replicator(config: replConfig)
