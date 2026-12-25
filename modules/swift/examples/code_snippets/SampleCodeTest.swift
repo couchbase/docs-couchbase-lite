@@ -1401,6 +1401,19 @@ class SampleCodeTest {
         config.headers = ["CustomHeaderName": "Value"]
         // end::replication-custom-header[]
     }
+
+    func dontTestBearerTokenAuthentication(idToken: String) throws {
+        // tag::bearer-token-authentication[]
+        let url = URL(string: "ws://localhost:4984/mydatabase")!
+        let target = URLEndpoint(url: url)
+        let colConfig = CollectionConfiguration(collection: collection)
+        var config = ReplicatorConfiguration(collections: [colConfig], target: target)
+        config.headers = ["Authorization": "Bearer \(idToken)"]
+
+        replicator = Replicator(config: config)
+        replicator.start()
+        // end::bearer-token-authentication[]
+    }
     
     func dontTestReplicationPushFilter() throws {
         // tag::replication-push-filter[]

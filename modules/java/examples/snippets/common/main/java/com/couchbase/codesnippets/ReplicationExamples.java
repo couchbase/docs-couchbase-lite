@@ -198,6 +198,24 @@ public class ReplicationExamples {
         // end::replication-custom-header[]
     }
 
+    public void bearerTokenAuthenticationExample(
+        CollectionConfiguration collectionConfig,
+        String idToken)
+        throws URISyntaxException {
+        // tag::bearer-token-authentication[]
+        Map<String, String> headers = new HashMap<>();
+        headers.put("Authorization", "Bearer " + idToken);
+
+        // Create replicator (be sure to hold a reference somewhere that will prevent the Replicator from being GCed)
+        Replicator repl = new Replicator(
+            new ReplicatorConfiguration(Set.of(collectionConfig), new URLEndpoint(new URI("ws://localhost:4984/mydatabase")))
+                .setHeaders(headers));
+
+        repl.start();
+        thisReplicator = repl;
+        // end::bearer-token-authentication[]
+    }
+
     public void replicationPushFilterExample(Set<Collection> collections) throws URISyntaxException {
         // tag::replication-push-filter[]
         Set<CollectionConfiguration> collectionConfigs = CollectionConfiguration.fromCollections(collections);
