@@ -1305,6 +1305,25 @@ namespace api_walkthrough
             // end::replication-custom-header[]
         }
 
+        private static void BearerTokenAuthentication(string idToken)
+        {
+            var collection = _Database.GetDefaultCollection();
+
+            // tag::bearer-token-authentication[]
+            var url = new Uri("ws://localhost:4984/mydatabase");
+            var target = new URLEndpoint(url);
+            var config = new ReplicatorConfiguration(target);
+            config.AddCollection(collection);
+            config.Headers = new Dictionary<string, string>
+            {
+                ["Authorization"] = $"Bearer {idToken}"
+            };
+
+            var replicator = new Replicator(config);
+            replicator.Start();
+            // end::bearer-token-authentication[]
+        }
+
         private static void PushWithFilter(Database database)
         {
             var collection = _Database.GetDefaultCollection();

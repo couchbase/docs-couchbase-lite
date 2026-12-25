@@ -160,6 +160,21 @@ class ReplicationExamples {
         // end::replication-custom-header[]
     }
 
+    fun bearerTokenAuthenticationExample(collections: Set<Collection>, idToken: String) {
+        // tag::bearer-token-authentication[]
+        // Create replicator (be sure to hold a reference somewhere that will prevent the Replicator from being GCed)
+        val repl = Replicator(
+            ReplicatorConfigurationFactory.newConfig(
+                target = URLEndpoint(URI("ws://localhost:4984/mydatabase")),
+                collections = mapOf(collections to null),
+                headers = mapOf("Authorization" to "Bearer $idToken")
+            )
+        )
+        repl.start()
+        thisReplicator = repl
+        // end::bearer-token-authentication[]
+    }
+
     fun testReplicationPushFilter(collections: Set<Collection>) {
         // tag::replication-push-filter[]
         val collectionConfig = CollectionConfigurationFactory.newConfig(

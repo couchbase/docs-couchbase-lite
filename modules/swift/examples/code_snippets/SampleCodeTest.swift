@@ -949,6 +949,19 @@ class SampleCodeTest {
         // end::replication-custom-header[]
     }
 
+    func dontTestBearerTokenAuthentication(idToken: String) throws {
+        // tag::bearer-token-authentication[]
+        let url = URL(string: "ws://localhost:4984/mydatabase")!
+        let target = URLEndpoint(url: url)
+        var config = ReplicatorConfiguration(target: target)
+        config.addCollection(collection)
+        config.headers = ["Authorization": "Bearer \(idToken)"]
+
+        replicator = Replicator(config: config)
+        replicator.start()
+        // end::bearer-token-authentication[]
+    }
+
     func dontTestReplicationChannels() throws {
         let url = URL(string: "ws://localhost:4984/mydatabase")!
         let target = URLEndpoint(url: url)
