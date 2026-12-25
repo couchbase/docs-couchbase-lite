@@ -238,7 +238,7 @@
     CBLLogFileConfiguration *config = [[CBLLogFileConfiguration alloc] initWithDirectory:tempFolder]; // <.>
     config.maxRotateCount = 12; // <.>
     config.maxSize = 524288; // <.>
-    config.usePlainText = YES; // <.>
+    config.usePlainText = NO; // <.>
     [CBLDatabase.log.file setConfig:config];
     [CBLDatabase.log.file setLevel:kCBLLogLevelVerbose]; // <.>
     // end::file-logging[]
