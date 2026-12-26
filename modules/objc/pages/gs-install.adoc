@@ -70,7 +70,7 @@ Direct Download::
 Carthage::
 +
 --
-NOTE:  The minimum required version of Carthage is *38.0*
+NOTE:  The minimum required version of Carthage is *0.38*
 
 
 . https://github.com/Carthage/Carthage#installing-carthage[Install Carthage]
@@ -139,7 +139,6 @@ You can get set up with the Vector Search Extension for iOS (Objective-C) by fol
 [IMPORTANT]
 --
 To use Vector Search, you must have Couchbase Lite installed and add the Vector Search extension to your Couchbase Lite application.
-There is no Carthage support for the beta release of Vector Search.
 Vector Search is available only for 64-bit architectures and
 Intel processors that support the Advanced Vector Extensions 2 (AVX2) instruction set.
 To verify whether your device supports the AVX2 instructions set, https://www.intel.com/content/www/us/en/support/articles/000090473/processors/intel-core-processors.html[follow these instructions.]
@@ -152,7 +151,7 @@ Direct Download::
 +
 --
 
-. Download the binaries from here -- https://packages.couchbase.com/releases/couchbase-lite-vector-search/{vs-major}.{vs-minor}.{vs-maintenance-ios}{empty}/couchbase-lite-vector-search_xcframework_{vs-major}.{vs-minor}.{vs-maintenance-ios}{empty}.zip[binary download link.]
+. Download the binaries from here -- https://packages.couchbase.com/releases/couchbase-lite-vector-search/{vs-version-ios}{empty}/couchbase-lite-vector-search_xcframework_{vs-version-ios}{empty}.zip[binary download link.]
 
 . Unpack the download zip file into your XCode project location.
 
@@ -165,7 +164,7 @@ Direct Download::
 Carthage::
 +
 --
-NOTE:  The minimum required version of Carthage is *38.0*
+NOTE:  The minimum required version of Carthage is *0.38*
 
 
 . https://github.com/Carthage/Carthage#installing-carthage[Install Carthage]
@@ -174,12 +173,12 @@ NOTE:  The minimum required version of Carthage is *38.0*
 .Couchbase Lite Enterprise Edition
 [source,ruby,subs=attributes+]
 ----
-binary "http://packages.couchbase.com/releases/couchbase-lite-vector-search/carthage/CouchbaseLiteVectorSearch.json" ~> {vs-major}.{vs-minor}.{vs-maintenance-ios}{empty}
+binary "https://packages.couchbase.com/releases/couchbase-lite-vector-search/carthage/CouchbaseLiteVectorSearch.json" ~> {vs-version-ios}{empty}
 ----
 
 . Run `carthage update --platform ios`.
-. Drag *CouchbaseLite.xcframework* from *Carthage/Build/* to the Xcode navigator.
-. Click on Project > General > Embedded Binary and add *CouchbaseLite.xcframework* to this section.
+. Drag *CouchbaseLiteVectorSearch.xcframework* from *Carthage/Build/* to the Xcode navigator.
+. Click on Project > General > Embedded Binary and add *CouchbaseLiteVectorSearch.xcframework* to this section.
 --
 
 
@@ -199,7 +198,7 @@ NOTE: The minimum required Cocoapods  version is *1.15*
 ----
 target 'Example' do
   use_frameworks!
-  pod 'CouchbaseLiteVectorSearch', '{vs-major}.{vs-minor}.{vs-maintenance-ios}{empty}' // <.>
+  pod 'CouchbaseLiteVectorSearch', '{vs-version-ios}{empty}' // <.>
 end
 ----
 

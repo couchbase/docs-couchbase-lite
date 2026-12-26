@@ -21,8 +21,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.jetbrains.annotations.NotNull;
 
 import com.couchbase.codesnippets.utils.Logger;
@@ -535,7 +533,7 @@ public class QueryExamples {
 
     public void prepareIndexExample(Collection collection) throws CouchbaseLiteException {
         // tag::fts-index[]
-        FullTextIndexConfiguration config = new FullTextIndexConfiguration("Overview").ignoreAccents(false);
+        FullTextIndexConfiguration config = new FullTextIndexConfiguration("overview").ignoreAccents(false);
         collection.createIndex("overviewFTSIndex", config);
         // end::fts-index[]
     }
@@ -544,7 +542,7 @@ public class QueryExamples {
         // tag::fts-index_Querybuilder[]
         collection.createIndex(
             "overviewFTSIndex",
-            IndexBuilder.fullTextIndex(FullTextIndexItem.property("overviewFTSIndex")).ignoreAccents(false));
+            IndexBuilder.fullTextIndex(FullTextIndexItem.property("overview")).ignoreAccents(false));
         // end::fts-index_Querybuilder[]
     }
 
@@ -596,33 +594,39 @@ public class QueryExamples {
         // end::fts-query_Querybuilder[]
     }
 
+    public void prepareIndexLanguageExample(Collection collection) throws CouchbaseLiteException {
+        // tag::fts-index-language[]
+        FullTextIndexConfiguration config = new FullTextIndexConfiguration("overview")
+            .setLanguage("en")
+            .ignoreAccents(true);
+        collection.createIndex("overviewFTSIndex", config);
+        // end::fts-index-language[]
+    }
+
     public void querySyntaxJsonExample(@NotNull Collection collection)
-        throws CouchbaseLiteException, JsonProcessingException {
-        // Example assumes Hotel class object defined elsewhere
-        Query listQuery = QueryBuilder.select(SelectResult.all())
+        throws CouchbaseLiteException {
+        // tag::query-access-json[]
+        Query query = QueryBuilder.select(
+                SelectResult.expression(Meta.id),
+                SelectResult.property("name"),
+                SelectResult.property("city"),
+                SelectResult.property("type"))
             .from(DataSource.collection(collection));
 
-        // tag::query-access-json[]
-        // Uses Jackson JSON processor
-        ObjectMapper mapper = new ObjectMapper();
-        List<Hotel> hotels = new ArrayList<>();
-
-        try (ResultSet rs = listQuery.execute()) {
+        try (ResultSet rs = query.execute()) {
             for (Result result: rs) {
+                // Get the result as a JSON string
                 String json = result.toJSON();
-                Map<String, String> dictFromJSONstring = mapper.readValue(json, HashMap.class);
 
-                String hotelId = dictFromJSONstring.get("id");
-                String hotelType = dictFromJSONstring.get("type");
-                String hotelname = dictFromJSONstring.get("name");
-
-                // Get custom object from JSON string
-                Hotel thisHotel = mapper.readValue(json, Hotel.class);
-                hotels.add(thisHotel);
+                // Pass the string to an API that takes JSON
+                sendToWebService(json);
             }
         }
         // end::query-access-json[]
     }
+
+    // Stands for your own code that takes a JSON string
+    private void sendToWebService(String json) { }
 
     public List<Map<String, Object>> docsOnlyQuerySyntaxN1QL(Database thisDb) throws CouchbaseLiteException {
         // For Documentation -- N1QL Query using parameters

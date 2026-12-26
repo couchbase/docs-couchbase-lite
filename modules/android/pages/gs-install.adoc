@@ -47,8 +47,8 @@ Kotlin - Enterprise::
 `implementation 'com.couchbase.lite:couchbase-lite-android-ee-ktx:{major}.{minor}.{maintenance-android}{empty}'`
 . Add the following _maven_ repo to your repositories (in `build.gradle` or `settings.gradle` as required +
 `https://mobile.maven.couchbase.com/maven2/dev/`
-.. If you want to use Vector Search, add the Couchbase Lite Vector Search dependency for architectures other than `x86_64`: `com.couchbase.lite:couchbase-lite-java-vector-search-arm64-{vs-major}.{vs-minor}.{vs-maintenance-android}{empty}`
-... For `x86_64` architectures: `com.couchbase.lite:couchbase-lite-android-vector-search-x86_64-{vs-major}.{vs-minor}.{vs-maintenance-android}{empty}`
+.. If you want to use Vector Search, add the Couchbase Lite Vector Search dependency for architectures other than `x86_64`: `com.couchbase.lite:couchbase-lite-android-vector-search-arm64:{vs-major}.{vs-minor}.{vs-maintenance-android}{empty}`
+... For `x86_64` architectures: `com.couchbase.lite:couchbase-lite-android-vector-search-x86_64:{vs-major}.{vs-minor}.{vs-maintenance-android}{empty}`
 .. You must then use `CouchbaseLite.enableVectorSearch();` to enable the vector search extension.
 . Build the project and it will pull Couchbase Lite down.
 --
@@ -71,8 +71,8 @@ Java - Enterprise::
 `implementation 'com.couchbase.lite:couchbase-lite-android-ee:{major}.{minor}.{maintenance-android}{empty}'`
 . Add the following _maven_ repo to your repositories (in `build.gradle` or `settings.gradle` as required +
 `https://mobile.maven.couchbase.com/maven2/dev/`
-.. If you want to use Vector Search, add the Couchbase Lite Vector Search dependency for architectures other than `x86_64`: `com.couchbase.lite:couchbase-lite-java-vector-search-arm64-{vs-major}.{vs-minor}.{vs-maintenance-android}{empty}`
-... For `x86_64` architectures: `com.couchbase.lite:couchbase-lite-android-vector-search-x86_64-{vs-major}.{vs-minor}.{vs-maintenance-android}{empty}`
+.. If you want to use Vector Search, add the Couchbase Lite Vector Search dependency for architectures other than `x86_64`: `com.couchbase.lite:couchbase-lite-android-vector-search-arm64:{vs-major}.{vs-minor}.{vs-maintenance-android}{empty}`
+... For `x86_64` architectures: `com.couchbase.lite:couchbase-lite-android-vector-search-x86_64:{vs-major}.{vs-minor}.{vs-maintenance-android}{empty}`
 .. You must then use `CouchbaseLite.enableVectorSearch();` to enable the vector search extension.
 . Build the project and it will pull Couchbase Lite down.
 --
@@ -90,7 +90,7 @@ Java - Community::
 That's it!
 You''re all set to begin developing powerful Couchbase Lite applications.
 
-Now, try the xref:android:gs-build.adoc[Getting Started] application, which demonstrates use of key CRUD functionality.
+Now write your first code in the xref:android:gs-five-minutes.adoc[Quick Start], or read the annotated xref:android:gs-build.adoc[Getting Started App], which shows how to create, read, update, and query documents.
 =====
 
 ****
@@ -264,7 +264,7 @@ dependencies {
   implementation 'com.couchbase.lite:couchbase-lite-android-ee-ktx:{major}.{minor}.{maintenance-android}{empty}'
 
   // All standard 64-bit ARM architectures
-  implementation 'com.couchbase.lite:couchbase-lite-android-vector-search-arm64-{vs-major}.{vs-minor}.{vs-maintenance-android}{empty}'
+  implementation 'com.couchbase.lite:couchbase-lite-android-vector-search-arm64:{vs-major}.{vs-minor}.{vs-maintenance-android}{empty}'
 
 //   ... other section content as required by user
 }
@@ -278,7 +278,7 @@ dependencies {
 
   implementation 'com.couchbase.lite:couchbase-lite-android-ee-ktx:{major}.{minor}.{maintenance-android}{empty}'
 
-  implementation 'com.couchbase.lite:couchbase-lite-android-vector-search-x86_64-{vs-major}.{vs-minor}.{vs-maintenance-android}{empty}'
+  implementation 'com.couchbase.lite:couchbase-lite-android-vector-search-x86_64:{vs-major}.{vs-minor}.{vs-maintenance-android}{empty}'
 
 //   ... other section content as required by user
 }
@@ -461,7 +461,7 @@ dependencies {
   implementation 'com.couchbase.lite:couchbase-lite-android-ee-ktx:{major}.{minor}.{maintenance-android}{empty}'
 
   // All standard 64-bit ARM architectures
-  implementation 'com.couchbase.lite:couchbase-lite-android-vector-search-arm64-{vs-major}.{vs-minor}.{vs-maintenance-android}{empty}'
+  implementation 'com.couchbase.lite:couchbase-lite-android-vector-search-arm64:{vs-major}.{vs-minor}.{vs-maintenance-android}{empty}'
 
 //   ... other section content as required by user
 }
@@ -475,7 +475,7 @@ dependencies {
 
   implementation 'com.couchbase.lite:couchbase-lite-android-ee-ktx:{major}.{minor}.{maintenance-android}{empty}'
 
-  implementation 'com.couchbase.lite:couchbase-lite-android-vector-search-x86_64-1.0.0-{vs-major}.{vs-minor}.{vs-maintenance-android}{empty}'
+  implementation 'com.couchbase.lite:couchbase-lite-android-vector-search-x86_64:{vs-major}.{vs-minor}.{vs-maintenance-android}{empty}'
 
 //   ... other section content as required by user
 }
@@ -489,6 +489,12 @@ include::java:example$snippets/common/main/java/com/couchbase/codesnippets/Vecto
 ----
 
 
+[#minification]
+== Minification
+
+The Couchbase{nbsp}Lite library includes the R8 and ProGuard rules it needs, so you can enable minification in your app as usual.
+
+
 [#related-content]
 == Related Content
 ++++
@@ -500,7 +506,9 @@ include::java:example$snippets/common/main/java/com/couchbase/codesnippets/Vecto
 .How to . . .
 * xref:android:gs-prereqs.adoc[Prerequisites]
 * xref:android:gs-install.adoc[Install]
-* xref:android:gs-build.adoc[Build and Run]
+* xref:android:gs-five-minutes.adoc[Quick Start]
+* xref:android:tutorial-cloud-sync.adoc[Add Cloud Sync]
+* xref:android:gs-build.adoc[Getting Started App]
 
 
 .
