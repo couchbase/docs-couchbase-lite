@@ -1518,6 +1518,21 @@
     // end::replication-custom-header[]
 }
 
+- (void) dontTestBearerTokenAuthentication:(NSString *)idToken {
+    CBLCollection *collection = [self.database defaultCollection:nil];
+
+    // tag::bearer-token-authentication[]
+    NSURL *url = [NSURL URLWithString:@"ws://localhost:4984/mydatabase"];
+    CBLURLEndpoint *target = [[CBLURLEndpoint alloc] initWithURL:url];
+    CBLCollectionConfiguration *collectionConfig = [[CBLCollectionConfiguration alloc] initWithCollection:collection];
+    CBLReplicatorConfiguration *replConfig = [[CBLReplicatorConfiguration alloc] initWithCollections:@[collectionConfig] target:target];
+    replConfig.headers = @{@"Authorization": [NSString stringWithFormat:@"Bearer %@", idToken]};
+
+    self.replicator = [[CBLReplicator alloc] initWithConfig:replConfig];
+    [self.replicator start];
+    // end::bearer-token-authentication[]
+}
+
 - (void) dontTestReplicationPushFilter {
     // tag::replication-push-filter[]
     NSURL *url = [NSURL URLWithString:@"ws://localhost:4984/db"];

@@ -556,7 +556,7 @@ This all assumes that you have configured the Sync Gateway to provide the approp
 [#lbl-client-auth]
 === Client Authentication
 
-There are two ways to authenticate from a Couchbase Lite client: <<basic-authentication>> or <<session-authentication>>.
+To authenticate from a Couchbase Lite client, use <<basic-authentication>>, <<session-authentication>>, or <<bearer-token-authentication>>.
 
 [#basic-authentication]
 ==== Basic Authentication
@@ -622,6 +622,33 @@ config.Authenticator = new SessionAuthenticator("904ac010862f37c8dd99015a33ab5a3
 var replicator = new Replicator(config);
 replicator.Start();
 ----
+====
+
+[#bearer-token-authentication]
+==== Bearer Token Authentication
+
+If your app gets an ID token through the OpenID Connect implicit flow, you can pass the token to Sync Gateway as a bearer token.
+Before you start, configure the OpenID Connect provider in Sync Gateway, as shown in xref:sync-gateway:security:authentication-users.adoc#implicit-flow[Implicit Flow].
+
+To authenticate with the token, set an `Authorization` header with the value `Bearer <token>` in the headers of the replicator configuration.
+Leave the authenticator unset, so that the bearer token is the credential the replicator sends.
+
+When the token expires, get a new token from the provider and create a new replicator with it.
+
+To use a session instead, send a `+POST /{db}/_session+` request to the Public REST API with the same `Authorization` header.
+Then use the session ID from the response cookie, as described in <<session-authentication>>.
+
+<<ex-bearer-token>> shows how to start a one-shot replication with the ID token `idToken`.
+
+.Bearer Token Authentication
+[#ex-bearer-token]
+====
+
+[source, C#]
+----
+include::csharp:example$code_snippets/Program.cs[tags="bearer-token-authentication", indent=0]
+----
+
 ====
 
 [#lbl-repl-hdrs]

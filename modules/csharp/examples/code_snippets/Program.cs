@@ -1120,6 +1120,26 @@ namespace api_walkthrough
             // end::replication-custom-header[]
         }
 
+        private static void BearerTokenAuthentication(string idToken)
+        {
+            var collection = Database!.GetDefaultCollection();
+
+            // tag::bearer-token-authentication[]
+            var url = new Uri("ws://localhost:4984/mydatabase");
+            var target = new URLEndpoint(url);
+            var collectionConfig = CollectionConfiguration.FromCollections(collection);
+            var headers = ImmutableDictionary.CreateBuilder<string, string?>();
+            headers["Authorization"] = $"Bearer {idToken}";
+            var config = new ReplicatorConfiguration(collectionConfig, target)
+            {
+                Headers = headers.ToImmutable()
+            };
+
+            var replicator = new Replicator(config);
+            replicator.Start();
+            // end::bearer-token-authentication[]
+        }
+
         private static void PushWithFilter()
         {
             var collection = Database!.GetDefaultCollection();
