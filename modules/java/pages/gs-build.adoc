@@ -22,9 +22,10 @@ Related Content -- xref:java:gs-install.adoc[Install] | xref:java:gs-prereqs.ado
 // include::ROOT:partial$block-related-get-started.adoc[]
 
 
-[#build-a-getting-started-app]
-== Build a Getting Started App
+[#getting-started-app]
+== Getting Started App
 
+anchor:build-a-getting-started-app[]
 This section explains how to validate your configured build environment by building a starter app that uses many of Couchbase{nbsp}Lite's more common features.
 
 // TIP: The GettingStarted app can be downloaded from GitHub link:https://github.com/ibsoln/cblGettingStarted.git[GettingStarted].
@@ -43,6 +44,19 @@ TIP: Ensure you added the Couchbase{nbsp}Lite dependency to your `build.gradle` 
 
 Create, build and run a new project using the following `GettingStarted.java` code:
 
+[NOTE]
+=====
+Declare the fields that this code uses in your class:
+
+[source,java]
+----
+private static final String SG_URI = null;
+private Replicator replicator;
+----
+
+Replication is off while `SG_URI` is `null`.
+To turn it on, set `SG_URI` to the URL of a Sync{nbsp}Gateway database you can reach, such as `"ws://localhost:4984/getting-started-db"`, and replace the username and password in `startRepl()`.
+=====
 
 [source,java]
 ----
@@ -85,6 +99,10 @@ include::example$GetStartedWS/build.gradle.sample
 +
 If you don't have auto-import enabled, then accept the *Import from Gradle* prompt that appears at the bottom right of the screen.
 . Create a Java class _DBManager_ using this code:
++
+NOTE: Replication starts when you call `startReplicator()`.
+To use it, replace the URL, username, and password in that method with those of a Sync{nbsp}Gateway you can reach.
+The example `GettingStartedServlet` calls it when `SG_URI` is not `null`.
 +
 [source, java]
 ----
@@ -141,13 +159,11 @@ TIP: Explicitly state your required database location when creating your databas
 
 * Add content to the DB
 * Run a simple query counting the DB rows
-* Start a one-shot, bi-directional replication using _Sync{nbsp}Gateway and _Couchbase{nbsp}Server_
+* Optionally, start a one-shot, bi-directional replication using _Sync{nbsp}Gateway and _Couchbase{nbsp}Server_
 * Produce a simple report on the db Contents
 +
 // !!!GBM: THIS IMAGE PROBABLY NEEDS UPDATING
 image::java:cblOutput.png[,400]
-
-NOTE: Before starting your app ensure you have started both your _Couchbase{nbsp}Server_ and _Sync{nbsp}Gateway instances.
 
 --
 

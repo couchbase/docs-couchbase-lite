@@ -541,6 +541,23 @@ static void list_scopes_and_collections(){
     // end::scopes-manage-list[]
 }
 
+// tag::scopes-manage-change-listener[]
+static void collection_listener(void* context, const CBLCollectionChange* change) {
+    for (unsigned i = 0; i < change->numDocs; i++) {
+        printf("Changed :: %.*s\n", (int)change->docIDs[i].size, (const char *)change->docIDs[i].buf);
+    }
+}
+
+static void collection_change_listener() {
+    CBLCollection* collection = CBLDatabase_DefaultCollection(kDatabase, NULL);
+
+    CBLListenerToken* token = CBLCollection_AddChangeListener(collection, collection_listener, NULL);
+
+    // When you no longer need the changes
+    CBLListener_Remove(token);
+}
+// end::scopes-manage-change-listener[]
+
 static void load_prebuilt() {
     CBL_DeleteDatabase(FLSTR("travel-sample.cblite2"), kFLSliceNull, NULL);
 
@@ -608,6 +625,45 @@ static void update_document() {
     CBLCollection_SaveDocument(collection, mutableDoc, &err);
     CBLDocument_Release(mutableDoc);
     // end::update-document[]
+}
+
+static void delete_document() {
+    CBLCollection* collection = CBLDatabase_DefaultCollection(kDatabase, NULL);
+
+    // tag::delete-document[]
+    CBLError err = {};
+    const CBLDocument* document = CBLCollection_GetDocument(collection, FLSTR("task-001"), &err);
+    if (document) {
+        CBLCollection_DeleteDocument(collection, document, &err);
+        CBLDocument_Release(document);
+    }
+    // end::delete-document[]
+}
+
+static void delete_document_fail_on_conflict() {
+    CBLCollection* collection = CBLDatabase_DefaultCollection(kDatabase, NULL);
+
+    // tag::delete-document-concurrency[]
+    CBLError err = {};
+    const CBLDocument* document = CBLCollection_GetDocument(collection, FLSTR("task-001"), &err);
+    if (document) {
+        bool deleted = CBLCollection_DeleteDocumentWithConcurrencyControl(collection, document,
+            kCBLConcurrencyControlFailOnConflict, &err);
+        if (!deleted && err.domain == kCBLDomain && err.code == kCBLErrorConflict) {
+            printf("The document changed after it was read.\n");
+        }
+        CBLDocument_Release(document);
+    }
+    // end::delete-document-concurrency[]
+}
+
+static void purge_document() {
+    CBLCollection* collection = CBLDatabase_DefaultCollection(kDatabase, NULL);
+
+    // tag::purge-document[]
+    CBLError err = {};
+    CBLCollection_PurgeDocumentByID(collection, FLSTR("task-001"), &err);
+    // end::purge-document[]
 }
 
 // Note use_typed_accessors not applicable
@@ -1592,12 +1648,12 @@ static void test_explain_statement() {
 static void query_result_json() {
     CBLDatabase* database = kDatabase;
 
+    // tag::query-access-json[]
     CBLError err = {};
     CBLQuery* query = CBLDatabase_CreateQuery(database, kCBLN1QLLanguage,
         FLSTR("SELECT meta().id as id, name, city, type FROM _ LIMIT 10"),
         NULL, &err);
 
-    // tag::query-access-json[]
     CBLResultSet* results = CBLQuery_Execute(query, &err);
     while(CBLResultSet_Next(results)) {
         FLDict result = CBLResultSet_ResultDict(results);
@@ -1606,9 +1662,8 @@ static void query_result_json() {
         FLSliceResult_Release(json);
     }
     CBLResultSet_Release(results);
-    // end::query-access-json[]
-
     CBLQuery_Release(query);
+    // end::query-access-json[]
 }
 
 static void create_full_text_index() {
@@ -1638,10 +1693,10 @@ static void create_full_text_index() {
     CBLError err = {};
     CBLFullTextIndexConfiguration config = {};
     config.expressionLanguage = kCBLN1QLLanguage;
-    config.expressions = FLSTR("name");
+    config.expressions = FLSTR("overview");
     config.ignoreAccents = false;
 
-    CBLCollection_CreateFullTextIndex(collection, FLSTR("nameFTSIndex"), config, &err);
+    CBLCollection_CreateFullTextIndex(collection, FLSTR("overviewFTSIndex"), config, &err);
     // end::fts-index[]
 }
 
@@ -1651,7 +1706,7 @@ static void full_text_search() {
     // tag::fts-query[]
     CBLError err = {};
     CBLQuery* query = CBLDatabase_CreateQuery(database, kCBLN1QLLanguage,
-        FLSTR("SELECT meta().id FROM _ WHERE MATCH(nameFTSIndex, \"'buy'\")"),
+        FLSTR("SELECT meta().id FROM _ WHERE MATCH(overviewFTSIndex, 'Michigan')"),
         NULL, &err);
 
     CBLResultSet* results = CBLQuery_Execute(query, &err);
@@ -1663,6 +1718,21 @@ static void full_text_search() {
     CBLResultSet_Release(results);
     CBLQuery_Release(query);
     // end::fts-query[]
+}
+
+static void create_full_text_index_language() {
+    CBLCollection* collection = CBLDatabase_DefaultCollection(kDatabase, NULL);
+
+    // tag::fts-index-language[]
+    CBLError err = {};
+    CBLFullTextIndexConfiguration config = {};
+    config.expressionLanguage = kCBLN1QLLanguage;
+    config.expressions = FLSTR("overview");
+    config.language = FLSTR("en");
+    config.ignoreAccents = true;
+
+    CBLCollection_CreateFullTextIndex(collection, FLSTR("overviewFTSIndex"), config, &err);
+    // end::fts-index-language[]
 }
 
 static void start_replication() {
@@ -1884,6 +1954,41 @@ static void date_getter() {
     // end::date-getter[]
 }
 
+// tag::configure-collections[]
+// Do not push drafts
+static bool skipDrafts(void* context, CBLDocument* document, CBLDocumentFlags flags)
+{
+    FLString status = FLValue_AsString(FLDict_Get(CBLDocument_Properties(document), FLSTR("status")));
+    return !FLSlice_Equal(status, FLSTR("draft"));
+}
+
+// end::configure-collections[]
+static void docs_configure_collections(CBLDatabase* database, CBLEndpoint* target)
+{
+    // tag::configure-collections[]
+    // Create the collections, or get them if they already exist
+    CBLError err = {};
+    CBLCollection* hotels =
+        CBLDatabase_CreateCollection(database, FLSTR("hotels"), FLSTR("travel"), &err);
+    CBLCollection* bookings =
+        CBLDatabase_CreateCollection(database, FLSTR("bookings"), FLSTR("travel"), &err);
+
+    CBLReplicationCollection collections[2] = {};
+
+    // Sync all the hotels
+    collections[0].collection = hotels;
+
+    // Sync the bookings, but do not push drafts
+    collections[1].collection = bookings;
+    collections[1].pushFilter = skipDrafts;
+
+    CBLReplicatorConfiguration config = {};
+    config.collections = collections;
+    config.collectionCount = 2;
+    config.endpoint = target;
+    // end::configure-collections[]
+}
+
 // DOCS NOTE
 // Page=Data Sync >> Configuration Summary
 // URL=https://docs.couchbase.com/couchbase-lite/current/c/replication.html#configuration-summary
@@ -1918,7 +2023,7 @@ static void docs_act_replication(CBLDatabase* argDb)
     FLString url = FLSTR("ws://localhost:4984/db");
     CBLEndpoint* target = CBLEndpoint_CreateWithURL(url, &err); // <.>
 
-    CBLCollectionConfiguration collectionConfig = {};
+    CBLReplicationCollection collectionConfig = {};
     collectionConfig.collection = collection;
 
     CBLReplicatorConfiguration replConfig = {};
@@ -2012,7 +2117,7 @@ static void docs_act_replication_config_section_snippets()
     CBLEndpoint* target =
         CBLEndpoint_CreateWithURL(url, &err); // <.>
 
-    CBLCollectionConfiguration collectionConfig = {};
+    CBLReplicationCollection collectionConfig = {};
     collectionConfig.collection = collection;
 
     CBLReplicatorConfiguration replConfig = {};
@@ -2109,6 +2214,42 @@ static void docs_act_replication_config_section_snippets()
             simpleChangeListener,
             NULL); // <.>
 
+}
+
+static void docs_act_replication_bearer_token(CBLCollection* collection, const char* idToken)
+{
+    // tag::bearer-token-authentication[]
+    // NOTE: No error handling, for brevity (see getting started)
+    CBLError err = {};
+    CBLEndpoint* target =
+        CBLEndpoint_CreateWithURL(FLSTR("ws://localhost:4984/mydatabase"), &err);
+
+    CBLReplicationCollection collectionConfig = {};
+    collectionConfig.collection = collection;
+
+    CBLReplicatorConfiguration replConfig = {};
+    replConfig.collections = &collectionConfig;
+    replConfig.collectionCount = 1;
+    replConfig.endpoint = target;
+
+    // Build the header value: "Bearer " followed by the ID token
+    size_t size = strlen("Bearer ") + strlen(idToken) + 1;
+    char* bearer = (char*)malloc(size);
+    snprintf(bearer, size, "Bearer %s", idToken);
+
+    FLMutableDict headers = FLMutableDict_New();
+    FLMutableDict_SetString(headers, FLSTR("Authorization"), FLStr(bearer));
+    replConfig.headers = headers;
+
+    CBLReplicator* replicator = CBLReplicator_Create(&replConfig, &err);
+
+    // The replicator has its own copy of the configuration
+    FLMutableDict_Release(headers);
+    free(bearer);
+    CBLEndpoint_Free(target);
+
+    CBLReplicator_Start(replicator, false);
+    // end::bearer-token-authentication[]
 }
 // END replication.html >> configure section
 

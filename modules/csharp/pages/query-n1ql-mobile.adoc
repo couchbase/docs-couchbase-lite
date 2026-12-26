@@ -63,7 +63,7 @@ The API uses query statements of the form shown in xref:csharp:query-n1ql-mobile
 [source, SQL, subs="+attributes, +macros"]
 ----
 SELECT ____
-FROM 'data-source'
+FROM `data-source`
 WHERE ____,
 JOIN ____
 GROUP BY ____
@@ -243,6 +243,10 @@ A datasource can be:
 * < scope-name >.< collection-name > : a collection in a scope
 * < collection-name > : a collection in the default scope
 
+If a name contains a hyphen, put the name in backticks.
+Put a scope name and a collection name in separate backticks.
+For more information, see xref:csharp:query-n1ql-mobile.adoc#lbl-exp-ident[].
+
 
 [#arguments-2]
 === Arguments
@@ -267,6 +271,7 @@ SELECT store.name FROM db store
 SELECT name FROM _
 SELECT store.name FROM _ AS store
 SELECT store.name FROM _ store
+SELECT name FROM `my-scope`.`my-collection`
 ----
 
 ====
@@ -318,7 +323,7 @@ SELECT db.prop1, other.prop2 FROM db JOIN db AS other ON db.key = other.key
 
 SELECT db.prop1, other.prop2 FROM db LEFT JOIN db other ON db.key = other.key
 
-SELECT * FROM route r JOIN airline a ON r.airlineid = meta(a).id WHERE a.country = "France"
+SELECT r.*, a.* FROM route r JOIN airline a ON r.airlineid = meta(a).id WHERE a.country = "France"
 ----
 
 
@@ -329,7 +334,7 @@ This example JOINS the document of type `route` with documents of type `airline`
 
 [source, sql]
 ----
-SELECT * FROM travel-sample r JOIN travel-sample a ON r.airlineid = a.meta.id WHERE a.country = "France"
+SELECT r.*, a.* FROM `travel-sample` r JOIN `travel-sample` a ON r.airlineid = meta(a).id WHERE a.country = "France"
 
 ----
 ====
@@ -742,17 +747,36 @@ The string literal represents a string or sequence of characters.
 
 [source,sql]
 ----
-“characters” |  ‘characters’ <.>
+"characters" |  'characters' <.>
 ----
 
 <.> The string literal can be double-quoted as well as single-quoted.
+
+To include the enclosing quote character in the string, write it twice.
+Write the other quote character once, as normal.
+A backslash (`+\+`) does not escape a quote character in a string literal.
 
 [#example-6]
 ==== Example
 [source,sql]
 ----
-SELECT firstName, lastName FROM db WHERE middleName = “middle”
-SELECT firstName, lastName FROM db WHERE middleName = ‘middle’
+SELECT firstName, lastName FROM db WHERE middleName = "middle"
+SELECT firstName, lastName FROM db WHERE middleName = 'middle'
+----
+
+Both of these queries match the value `+O'Brien+`:
+
+[source,sql]
+----
+SELECT firstName, lastName FROM db WHERE lastName = 'O''Brien'
+SELECT firstName, lastName FROM db WHERE lastName = "O'Brien"
+----
+
+This query matches the value `+15" display+`:
+
+[source,sql]
+----
+SELECT name FROM db WHERE description = "15"" display"
 ----
 
 [#lbl-lit-null]
@@ -1571,7 +1595,7 @@ NOTE: Collate is not supported by Server {sqlpp}
 ----
 collate = COLLATE collation | '(' collation (_ collation )* ')'
 
-collation = NO? (UNICODE | CASE | DIACRITICS) WB <.>
+collation = NO? (UNICODE | CASE | DIAC) WB <.>
 ----
 
 [#arguments-9]
@@ -1582,7 +1606,7 @@ collation = NO? (UNICODE | CASE | DIACRITICS) WB <.>
 --
 * UNICODE: Conduct a Unicode comparison; the default is to do ASCII comparison.
 * CASE: Conduct case-sensitive comparison
-* DIACRITIC: Take account of accents and diacritics in the comparison; On by default.
+* DIAC: Take account of accents and diacritics in the comparison; On by default.
 * NO: This can be used as a prefix to the other collations, to disable them (for example: `NOCASE` to enable case-insensitive comparison)
 
 --
@@ -1613,7 +1637,7 @@ SELECT department FROM db WHERE (name = "fred") COLLATE (UNICODE CASE)
 
 [source, sql]
 ----
-SELECT name FROM db ORDER BY name COLLATE (UNICODE DIACRITIC)
+SELECT name FROM db ORDER BY name COLLATE (UNICODE DIAC)
 
 ----
 
@@ -2063,13 +2087,13 @@ The returned result is always a double.
 
 |ROUND(expr (, digits_expr)?)
 |Returns the rounded value to the given number of integer digits to the right of the decimal point (left if digits is negative). Digits are 0 if not given. +
-The function uses `Rounding Away From Zero` convention to round midpoint values to the next number away from zero (so, for example, `ROUND(1.75)` returns 1.8 but `ROUND(1.85)` returns 1.9. ^*^
+The function uses `Rounding Away From Zero` convention to round midpoint values to the next number away from zero (so, for example, `ROUND(17.5)` returns 18 and `ROUND(18.5)` returns 19). ^*^
 
 
 |ROUND_EVEN(expr (, digits_expr)?)
 |Returns rounded value to the given number of integer digits to the right of the decimal point (left if digits is negative). Digits are 0 if not given.
 
-The function uses _Rounding to Nearest Even_ (Banker’s Rounding) convention which rounds midpoint values to the nearest even number (for example, both `ROUND_EVEN(1.75)` and `ROUND_EVEN(1.85)` return 1.8).
+The function uses _Rounding to Nearest Even_ (Banker’s Rounding) convention which rounds midpoint values to the nearest even number (for example, both `ROUND_EVEN(17.5)` and `ROUND_EVEN(18.5)` return 18).
 
 |SIGN(expr)
 |Returns -1 for negative, 0 for zero, and 1 for positive numbers.
