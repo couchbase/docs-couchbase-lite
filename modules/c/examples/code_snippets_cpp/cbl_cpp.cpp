@@ -196,8 +196,10 @@ static void query_access_props() {
 
 static void query_access_json() {
     cbl::Database database("mydb");
-    cbl::Query query(database, kCBLN1QLLanguage, "SELECT * FROM _");
     // tag::query-access-json[]
+    cbl::Query query(database, kCBLN1QLLanguage,
+        "SELECT meta().id AS id, name, city, type FROM _");
+
     cbl::ResultSet results = query.execute();
     for (cbl::Result result : results) {
         std::cout << "JSON Result :: " << result.toJSON().asString() << std::endl;

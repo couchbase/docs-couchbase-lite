@@ -1540,34 +1540,32 @@ namespace api_walkthrough
                 }
             }
             // end::query-access-all[]
+        }
+
+        public void testQueryAccessJson()
+        {
+            var collection = _Database.GetDefaultCollection();
 
             // tag::query-access-json[]
+            var query = QueryBuilder
+                .Select(SelectResult.Expression(Meta.ID),
+                    SelectResult.Property("name"),
+                    SelectResult.Property("city"),
+                    SelectResult.Property("type"))
+                .From(DataSource.Collection(collection));
+
             foreach (var result in query.Execute()) {
+                // Get the result as a JSON string
+                var json = result.ToJSON();
 
-                // get the result into a JSON String
-                var docJSONString = result.ToJSON();
-
-                // Get a native dictionary object using the JSON string
-                var dictFromJSONstring =
-                      JsonConvert.
-                        DeserializeObject<Dictionary<string, object>>
-                          (docJSONString);
-
-                // use the created dictionary
-                if (dictFromJSONstring != null) {
-                    var docID = dictFromJSONstring["id"].ToString();
-                    var docName = dictFromJSONstring["name"].ToString();
-                    var docCity = dictFromJSONstring["city"].ToString();
-                    var docType = dictFromJSONstring["type"].ToString();
-                }
-
-                //Get a custom object using the JSON string
-                Hotel hotel =
-                    JsonConvert.DeserializeObject<Hotel>(docJSONString);
-
-            } 
+                // Pass the string to an API that takes JSON
+                SendToWebService(json);
+            }
             // end::query-access-json[]
         }
+
+        // Stands for your own code that takes a JSON string
+        private static void SendToWebService(string json) { }
 
         public void testQuerySyntaxProps()
         {
