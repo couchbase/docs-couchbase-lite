@@ -331,7 +331,6 @@ public class Examples {
 
 
 @SuppressWarnings({"unused", "ConstantConditions"})
-// tag::predictive-model[]
 class ImageClassifierModel implements PredictiveModel {
     @Override
     public Dictionary predict(@NonNull Dictionary input) {
@@ -366,7 +365,6 @@ class TensorFlowModel {
         return null;
     }
 }
-// end::predictive-model[]
 
 @SuppressWarnings("unused")
 // tag::local-win-conflict-resolver[]
