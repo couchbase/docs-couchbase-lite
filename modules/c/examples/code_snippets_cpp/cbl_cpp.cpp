@@ -390,6 +390,21 @@ static void scopes_manage_list() {
     // end::scopes-manage-list[]
 }
 
+static void scopes_manage_change_listener() {
+    cbl::Database db("mydb");
+    cbl::Collection collection = db.getCollection("collA", "scopeA");
+    // tag::scopes-manage-change-listener[]
+    auto token = collection.addChangeListener([](cbl::CollectionChange* change) {
+        for (auto& docID : change->docIDs()) {
+            std::cout << "Changed: " << docID.asString() << std::endl;
+        }
+    });
+
+    // When you no longer need the changes
+    token.remove();
+    // end::scopes-manage-change-listener[]
+}
+
 // tag::local-win-conflict-resolver[]
 static cbl::ConflictResolver localWinConflictResolver =
     [](std::string_view documentID, const cbl::Document localDoc, const cbl::Document remoteDoc) {
