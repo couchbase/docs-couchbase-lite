@@ -874,7 +874,14 @@ include::android:example$kotlin_snippets/app/src/main/kotlin/com/couchbase/codes
 
 Document expiration allows users to set the expiration date for a document.
 When the document expires, it is purged from the database.
-The purge is not replicated to Sync Gateway.
+The expiration date applies to the local copy of the document.
+The expiration date and the purge are not replicated to Sync Gateway or to other devices.
+
+When a document expires:
+
+* Local changes that have not been pushed are purged with the document, and are not replicated.
+* Copies on Sync Gateway and on other devices stay.
+A pull replication can add the document to the local database again, with no expiration date, for example when the document is updated on Sync Gateway.
 
 .Set document expiration
 [#ex-set-doc-exp]
@@ -914,7 +921,7 @@ include::android:example$codesnippet_collection.java[tags="document-expiration",
 ====
 
 
-You can set expiration for a whole Collection
+Set the expiration date separately for each document.
 
 [#lbl-doc-constraints]
 == Document Constraints
