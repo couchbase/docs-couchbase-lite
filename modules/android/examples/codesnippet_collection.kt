@@ -2455,6 +2455,15 @@ fun ftsQueryBuilderExample(collection: Collection) {
     // end::fts-query_Querybuilder[]
 }
 
+fun prepareIndexLanguageExample(collection: Collection) {
+    // tag::fts-index-language[]
+    collection.createIndex(
+        "overviewFTSIndex",
+        FullTextIndexConfigurationFactory.newConfig("overview", language = "en", ignoreAccents = true)
+    )
+    // end::fts-index-language[]
+}
+
 fun querySyntaxJsonExample(collection: Collection) {
     // Example assumes Hotel class object defined elsewhere
     // Build the query

@@ -267,6 +267,20 @@ static void fts_query() {
     // end::fts-query[]
 }
 
+static void fts_index_language() {
+    cbl::Database database("mydb");
+    cbl::Collection collection = database.getDefaultCollection();
+    // tag::fts-index-language[]
+    cbl::FullTextIndexConfiguration config{};
+    config.expressionLanguage = kCBLN1QLLanguage;
+    config.expressions = "overview";
+    config.language = "en";
+    config.ignoreAccents = true;
+
+    collection.createFullTextIndex("overviewFTSIndex", config);
+    // end::fts-index-language[]
+}
+
 static void query_index() {
     cbl::Database database("mydb");
     cbl::Collection collection = database.getDefaultCollection();

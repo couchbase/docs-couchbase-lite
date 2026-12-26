@@ -2137,7 +2137,7 @@ public class QueryExamples {
 
     public void prepareIndexExample(Collection collection) throws CouchbaseLiteException {
         // tag::fts-index[]
-        FullTextIndexConfiguration config = new FullTextIndexConfiguration("Overview").ignoreAccents(false);
+        FullTextIndexConfiguration config = new FullTextIndexConfiguration("overview").ignoreAccents(false);
         collection.createIndex("overviewFTSIndex", config);
         // end::fts-index[]
     }
@@ -2146,7 +2146,7 @@ public class QueryExamples {
         // tag::fts-index_Querybuilder[]
         collection.createIndex(
             "overviewFTSIndex",
-            IndexBuilder.fullTextIndex(FullTextIndexItem.property("overviewFTSIndex")).ignoreAccents(false));
+            IndexBuilder.fullTextIndex(FullTextIndexItem.property("overview")).ignoreAccents(false));
         // end::fts-index_Querybuilder[]
     }
 
@@ -2196,6 +2196,15 @@ public class QueryExamples {
             }
         }
         // end::fts-query_Querybuilder[]
+    }
+
+    public void prepareIndexLanguageExample(Collection collection) throws CouchbaseLiteException {
+        // tag::fts-index-language[]
+        FullTextIndexConfiguration config = new FullTextIndexConfiguration("overview")
+            .setLanguage("en")
+            .ignoreAccents(true);
+        collection.createIndex("overviewFTSIndex", config);
+        // end::fts-index-language[]
     }
 
     public void querySyntaxJsonExample(@NotNull Collection collection)
