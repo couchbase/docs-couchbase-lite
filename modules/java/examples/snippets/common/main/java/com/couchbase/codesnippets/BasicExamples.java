@@ -19,7 +19,6 @@ import org.jetbrains.annotations.NotNull;
 
 import com.couchbase.lite.Array;
 import com.couchbase.lite.Collection;
-import com.couchbase.lite.CouchbaseLite;
 import com.couchbase.lite.CouchbaseLiteException;
 import com.couchbase.lite.Database;
 import com.couchbase.lite.Dictionary;
@@ -35,9 +34,6 @@ public class BasicExamples {
 
         public void datatypeUsage() throws CouchbaseLiteException {
             // tag::datatype_usage_createdb[]
-            // Initialize Couchbase Lite, once, before any other call
-            CouchbaseLite.init();
-
             // Get the database (and create it if it doesn’t exist).
             Database database = new Database("getting-started");
 
