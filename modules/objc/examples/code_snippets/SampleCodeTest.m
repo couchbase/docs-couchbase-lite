@@ -312,6 +312,38 @@
     // end::update-document[]
 }
 
+- (void) dontTestDeleteDocument {
+    // tag::delete-document[]
+    NSError *error;
+    CBLDocument *document = [self.collection documentWithID:@"task-001" error:&error];
+    if (document) {
+        [self.collection deleteDocument:document error:&error];
+    }
+    // end::delete-document[]
+}
+
+- (void) dontTestDeleteDocumentFailOnConflict {
+    // tag::delete-document-concurrency[]
+    NSError *error;
+    CBLDocument *document = [self.collection documentWithID:@"task-001" error:&error];
+    if (document) {
+        BOOL deleted = [self.collection deleteDocument:document
+                                    concurrencyControl:kCBLConcurrencyControlFailOnConflict
+                                                 error:&error];
+        if (!deleted && error.code == CBLErrorConflict) {
+            NSLog(@"The document changed after it was read.");
+        }
+    }
+    // end::delete-document-concurrency[]
+}
+
+- (void) dontTestPurgeDocument {
+    // tag::purge-document[]
+    NSError *error;
+    [self.collection purgeDocumentWithID:@"task-001" error:&error];
+    // end::purge-document[]
+}
+
 - (void) dontTestTypedAcessors {
     CBLMutableDocument *doc = [[CBLMutableDocument alloc] init];
 

@@ -564,6 +564,45 @@ namespace api_walkthrough
             // end::update-document[]
         }
 
+        private static void DeleteDocument()
+        {
+            var collection = Database!.GetDefaultCollection();
+
+            // tag::delete-document[]
+            using (var document = collection.GetDocument("task-001"))
+            {
+                if (document != null)
+                {
+                    collection.Delete(document);
+                }
+            }
+            // end::delete-document[]
+        }
+
+        private static void DeleteDocumentFailOnConflict()
+        {
+            var collection = Database!.GetDefaultCollection();
+
+            // tag::delete-document-concurrency[]
+            using (var document = collection.GetDocument("task-001"))
+            {
+                if (document != null && !collection.Delete(document, ConcurrencyControl.FailOnConflict))
+                {
+                    Console.WriteLine("The document changed after it was read.");
+                }
+            }
+            // end::delete-document-concurrency[]
+        }
+
+        private static void PurgeDocument()
+        {
+            var collection = Database!.GetDefaultCollection();
+
+            // tag::purge-document[]
+            collection.Purge("task-001");
+            // end::purge-document[]
+        }
+
         private static void UseTypedAccessors()
         {
             using var mutableDoc = new MutableDocument();

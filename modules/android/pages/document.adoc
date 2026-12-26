@@ -375,6 +375,9 @@ include::android:example$codesnippet_collection.java[tags="datatype_usage_persis
 
 =====
 
+If the document can change after you read it, set a concurrency control option when you save, as you can when you xref:android:document.adoc#control-conflicts-when-deleting[delete a document].
+See xref:android:conflict.adoc#conflicts-when-saving[Conflicts when Updating].
+
 
 [#close-the-database]
 === Close the Database
@@ -745,6 +748,174 @@ include::android:example$codesnippet_collection.java[tags="update-document", ind
 
 
 NOTE: Any user change to the value of reserved keys (`_id`, `_rev` or `_deleted`) will be detected when a document is saved and will result in an exception (Error Code 5 -- `CorruptRevisionData`) -- see also xref:android:document.adoc#lbl-doc-constraints[].
+
+
+[#delete-or-purge-a-document]
+== Delete or Purge a Document
+
+Delete a document to remove it everywhere it syncs.
+Purge a document to remove it from the local database and keep the other copies.
+
+
+[#delete-a-document]
+=== Delete a Document
+
+Read the document from the collection, then pass it to the `delete()` method.
+
+.Delete a document
+[#ex-delete-doc]
+====
+
+[tabs]
+=====
+Kotlin::
++
+--
+[source, Kotlin]
+----
+include::android:example$codesnippet_collection.kt[tags="delete-document", indent=0]
+----
+--
+
+Java::
++
+--
+[source, Java]
+----
+include::android:example$codesnippet_collection.java[tags="delete-document", indent=0]
+----
+--
+=====
+
+====
+
+Deleting a document replaces it with a tombstone, which is a revision that marks the document as deleted and has no content.
+
+* `getDocument()` returns `null` for the document, and queries leave it out.
+* The next push replication sends the deletion to Sync Gateway.
+Other devices that sync the document then delete their copy when they next pull.
+* The document's blobs stay on disk until you compact the database.
+See xref:android:database.adoc#lbl-db-util[Database Maintenance].
+
+
+[#control-conflicts-when-deleting]
+=== Control Conflicts When Deleting
+
+The document can change after your app reads it, for example when the replicator pulls an update.
+Set a concurrency control option to choose what happens to the newer change.
+
+[cols="2,3"]
+|===
+| Option | Result when the document changed after it was read
+
+| `LAST_WRITE_WINS` (default)
+| The document is deleted, with the newer change.
+
+| `FAIL_ON_CONFLICT`
+| The document is kept, and the method returns `false`.
+|===
+
+.Delete a document if it has not changed
+[#ex-delete-doc-concurrency]
+====
+
+[tabs]
+=====
+Kotlin::
++
+--
+[source, Kotlin]
+----
+include::android:example$codesnippet_collection.kt[tags="delete-document-concurrency", indent=0]
+----
+--
+
+Java::
++
+--
+[source, Java]
+----
+include::android:example$codesnippet_collection.java[tags="delete-document-concurrency", indent=0]
+----
+--
+=====
+
+====
+
+For more information, see xref:android:conflict.adoc#conflicts-when-saving[Conflicts when Updating].
+
+
+[#purge-a-document]
+=== Purge a Document
+
+Purging removes the document from the local database, and leaves no tombstone.
+Pass the document ID to the `purge()` method.
+
+.Purge a document
+[#ex-purge-doc]
+====
+
+[tabs]
+=====
+Kotlin::
++
+--
+[source, Kotlin]
+----
+include::android:example$codesnippet_collection.kt[tags="purge-document", indent=0]
+----
+--
+
+Java::
++
+--
+[source, Java]
+----
+include::android:example$codesnippet_collection.java[tags="purge-document", indent=0]
+----
+--
+=====
+
+====
+
+
+[#choose-between-delete-and-purge]
+=== Choose Between Delete and Purge
+
+[cols="2,3,3"]
+|===
+| | Delete | Purge
+
+| Use it to
+| Remove the document everywhere it syncs
+| Remove the document from this device and keep the other copies
+
+| Tombstone
+| Yes
+| No
+
+| Replicated
+| Yes
+| No
+
+| Changes not yet pushed
+| Replaced by the deletion, which is pushed
+| Lost
+
+| If the document is later updated on Sync Gateway
+| The update and the deletion are a conflict if the deletion is not pushed yet
+| A pull replication adds the document again
+
+| Concurrency control options
+| Yes
+| No
+
+| Blobs
+| On disk until the database is compacted
+| On disk until the database is compacted
+|===
+
+For how long Sync Gateway keeps a deletion, see xref:sync-gateway:manage:managing-tombstones.adoc[Tombstones].
 
 
 [#batch-operations]
