@@ -992,7 +992,7 @@ namespace api_walkthrough
         {
             // tag::file-logging[]
             var tempFolder = Path.Combine(Service.Provider.GetRequiredService<IDefaultDirectoryResolver>().DefaultDirectory(), "cbllog");
-            LogSinks.File = new(LogLevel.Info, tempFolder)
+            LogSinks.File = new(LogLevel.Info, tempFolder) // <.>
             {
                 MaxKeptFiles = 6, // <.>
                 MaxSize = 10240, // <.>
