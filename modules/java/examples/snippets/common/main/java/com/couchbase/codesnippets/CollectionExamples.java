@@ -22,6 +22,7 @@ import com.couchbase.lite.Collection;
 import com.couchbase.lite.CouchbaseLiteException;
 import com.couchbase.lite.Database;
 import com.couchbase.lite.IndexBuilder;
+import com.couchbase.lite.ListenerToken;
 import com.couchbase.lite.Scope;
 import com.couchbase.lite.ValueIndexConfiguration;
 import com.couchbase.lite.ValueIndexItem;
@@ -85,5 +86,19 @@ public class CollectionExamples {
             }
         }
         // end::scopes-manage-list[]
+    }
+
+    // Listen for changes to the documents in a collection
+    public void listenForCollectionChanges(Collection collection) {
+        // tag::scopes-manage-change-listener[]
+        ListenerToken token = collection.addChangeListener(change -> {
+            for (String docId: change.getDocumentIDs()) {
+                Logger.log("Changed in " + change.getCollection().getName() + ": " + docId);
+            }
+        });
+
+        // When you no longer need the changes
+        token.remove();
+        // end::scopes-manage-change-listener[]
     }
 }

@@ -1,0 +1,373 @@
+= Add Cloud Sync
+:page-role:
+:description: Sync your Couchbase Lite app to Capella App Services and keep working offline
+:keywords: edge nosql api android kotlin sync replication offline
+
+
+[abstract]
+--
+Description -- _{description}_ +
+_Abstract -- Add a replicator to the app you built in the Quick Start, sync it to Capella App Services, then take the device offline, keep writing, and watch the changes reach the cloud when you reconnect._
+--
+
+You take the local app from the xref:android:gs-five-minutes.adoc[Quick Start] and connect it to Couchbase Capella App Services.
+By the end, the app writes to a local database, syncs those writes to the cloud, receives changes other clients make, and carries on working with no network at all.
+
+Allow about 30 minutes.
+
+[#img-sync]
+.The app after syncing with Capella App Services
+image::ROOT:cbl-sync-android.png["Android app listing hotel records, with a sync status of IDLE above them",300]
+
+[#prerequisites]
+== Prerequisites
+
+* The working app from the xref:android:gs-five-minutes.adoc[Quick Start]
+* A Capella App Services deployment with an App Endpoint for the `travel-sample` bucket and the `inventory` scope, with the `hotel` collection linked.
+To set one up, see xref:app-services::get-started/configuring-app-services.adoc[Configure Your Free Tier App Services], and link the `hotel` collection
+* An App User on that App Endpoint
+
+Collect these values before you start:
+
+[cols="1,3"]
+|===
+|Value |Where to find it
+
+|Public Connection URL
+|In your App Endpoint, go to *Connect* > *Connect via Couchbase Lite* and copy the *Public Connection* URL. +
+It ends with the name of your App Endpoint, such as `wss://<id>.apps.cloud.couchbase.com:4984/<endpoint>`
+
+|App User name and password
+|The credentials you chose when you created the App User. +
+To see your App Users, go to *Security* > *App Users*
+|===
+
+[#step-1-grant-your-app-access-to-its-data]
+== Step 1: Grant Your App Access to Its Data
+
+App Services decides what each App User can read using channels.
+Your app writes documents, an access control function puts those documents into a channel, and the App User must hold that channel to read them back.
+
+Without the channel, your writes still reach the cloud, and nothing comes back to the app.
+
+. Go to your App Endpoint, then *Security* > *Access and Validation*, and select the `hotel` collection.
+. Replace the function with the following, then click *Save*:
++
+[source,javascript]
+----
+function (doc, oldDoc, meta) {
+    if (doc.source == "cbl-tutorial") {
+        channel('demo');
+    } else {
+        channel('travel-sample');
+    }
+}
+----
++
+This puts the documents you create in this tutorial into a `demo` channel.
+The 917 hotels that come with `travel-sample` stay out of that channel, so the app does not download them.
+. Click *Run Test*, select *JSON*, and paste this document:
++
+[source,json]
+----
+{"type": "hotel", "source": "cbl-tutorial", "name": "Hotel Test", "city": "Birmingham"}
+----
++
+Click *Run Test* again, and confirm that *Channels Assigned* shows `demo`.
+. Go to *Security* > *App Users*, select your App User, and under *Assign Channels* enter `demo` in the row for the `hotel` collection and press kbd:[Enter].
+Make `demo` the one channel in that row: remove `*` if it's there.
+Click *Save*.
+
+[#step-2-add-your-connection-details]
+== Step 2: Add Your Connection Details
+
+Keep the URL and credentials out of your code.
+Put them in `local.properties`, which Android Studio creates in the root folder of your project and leaves out of version control, and have Gradle pass them to the app.
+
+. Add these lines to `local.properties`, with your own values:
++
+[source,properties]
+----
+CBL_URL=wss://<id>.apps.cloud.couchbase.com:4984/<endpoint>
+CBL_USER=<app-user>
+CBL_PASSWORD=<password>
+----
++
+Replace the angle brackets too, and use a password with no backslash or double quote.
+. In your app-level Gradle file, read the file and turn each value into a build configuration field.
+Add these parts to what's already there:
++
+[tabs]
+=====
+build.gradle.kts::
++
+--
+[source,kotlin]
+----
+import java.util.Properties // <.>
+
+plugins {
+    // Your existing plugins
+}
+
+val localProperties = Properties().apply { // <.>
+    rootProject.file("local.properties").inputStream().use { load(it) }
+}
+
+android {
+    defaultConfig {
+        // Your existing settings
+
+        // <.>
+        buildConfigField("String", "CBL_URL", "\"${localProperties.getProperty("CBL_URL")}\"")
+        buildConfigField("String", "CBL_USER", "\"${localProperties.getProperty("CBL_USER")}\"")
+        buildConfigField("String", "CBL_PASSWORD", "\"${localProperties.getProperty("CBL_PASSWORD")}\"")
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true // <.>
+    }
+}
+----
+--
+
+build.gradle::
++
+--
+[source,groovy]
+----
+import java.util.Properties // <.>
+
+plugins {
+    // Your existing plugins
+}
+
+def localProperties = new Properties() // <.>
+rootProject.file('local.properties').withInputStream { localProperties.load(it) }
+
+android {
+    defaultConfig {
+        // Your existing settings
+
+        // <.>
+        buildConfigField "String", "CBL_URL", "\"${localProperties.getProperty('CBL_URL')}\""
+        buildConfigField "String", "CBL_USER", "\"${localProperties.getProperty('CBL_USER')}\""
+        buildConfigField "String", "CBL_PASSWORD", "\"${localProperties.getProperty('CBL_PASSWORD')}\""
+    }
+
+    buildFeatures {
+        compose true
+        buildConfig true // <.>
+    }
+}
+----
+--
+=====
++
+<.> Put the import on the first line of the file
+<.> Load the values from `local.properties`
+<.> Create a `BuildConfig` field for each value
+<.> Turn on the `BuildConfig` class
+. Sync the project when Android Studio prompts you.
+
+[CAUTION]
+====
+The values are compiled into the app, so use a test App User.
+In an app you release, have each user sign in with their own credentials.
+====
+
+[#step-3-add-the-replicator]
+== Step 3: Add the Replicator
+
+The Quick Start saved one document at launch.
+To watch sync happen, you need to write documents while the app runs, and you need the UI to update when documents arrive from the cloud.
+
+In `MainActivity.kt`, keep the first line, which starts with `package`.
+Replace everything after it with the following code:
+
+[#ex-cloud-sync]
+====
+[source,kotlin]
+----
+include::example$CloudSyncKotlin/app/src/main/java/com/couchbase/android/cloudsync/MainActivity.kt[tag="cloudsync"]
+----
+<.> Listen for query results instead of reading them once, so the UI updates when documents arrive from the cloud
+<.> Your Public Connection URL, from `local.properties`
+<.> Build a configuration for each collection you want to sync
+<.> Your App User credentials
+<.> Sync in both directions, and keep the connection open so changes flow as they happen
+<.> Keep the replicator in a property, so that the app can stop it later
+<.> Report the replicator's activity level so you can see sync state on screen
+<.> Write to the local database, and the replicator picks the change up on its own
+<.> Stop the replicator when the activity closes
+====
+
+Each document you add carries `source: "cbl-tutorial"`, which is what the access control function looks for.
+
+[NOTE]
+====
+This example runs its database calls on the main thread to keep the code short.
+Move database work to a background thread in a real app.
+====
+
+[#step-4-run-it-and-confirm-sync]
+== Step 4: Run It and Confirm Sync
+
+. Run the app on your emulator or device
+. Tap *Add a hotel* 3 times.
+Each record appears on screen immediately, because it comes from the local database
+. Watch the sync state.
+It reads `IDLE` when connected with nothing to do, and `BUSY` while it sends your writes
+. In Capella, open your cluster, go to *Data Tools* > *Query*, and run this query:
++
+[source,sqlpp]
+----
+SELECT name, city FROM `travel-sample`.inventory.hotel WHERE source = "cbl-tutorial";
+----
+
+The results list the hotels you added, now in the cloud.
+The app showed them without waiting for the network.
+
+[NOTE]
+====
+If your App Endpoint already holds documents in the `demo` channel, the replicator pulls them as soon as it connects.
+You may see records in the list before you add any yourself.
+
+The list also shows Hotel Couchbase, which you saved in the Quick Start.
+It syncs too, and it has no `source` field, so the query in Capella leaves it out.
+====
+
+[NOTE]
+====
+Couchbase{nbsp}Lite writes warnings and errors to Logcat by default, so use the sync state on screen to confirm that a healthy sync is working.
+For more detail in Logcat, raise the log level after `CouchbaseLite.init(this)`:
+
+[source,kotlin]
+----
+import com.couchbase.lite.LogLevel
+import com.couchbase.lite.logging.ConsoleLogSink
+import com.couchbase.lite.logging.LogSinks
+
+LogSinks.get().console = ConsoleLogSink(LogLevel.VERBOSE)
+----
+
+See xref:android:new-logging-api.adoc#lbl-console-logsink[Console Logging].
+====
+
+[#if-nothing-syncs-back]
+=== If Nothing Syncs Back
+
+If your writes reach Capella but nothing ever arrives from it, check the App User's channel grant first.
+
+A user with no channels can still write, so push succeeds and pull has nothing to send.
+The sync state stays at `IDLE`, with no error.
+
+Go to *Security* > *App Users* and confirm that `demo` is assigned for the `hotel` collection.
+When you save the grant, documents already in the channel reach the running app without a restart.
+
+If the sync state is `STOPPED`, look for the `SYNC` tag in Logcat, then check the URL and credentials in `local.properties`.
+
+[#step-5-sync-from-the-cloud]
+== Step 5: Sync From the Cloud
+
+Your writes leave the device.
+Next, watch a change arrive from another client.
+
+Create a document through the App Services Public REST API, using your App User credentials.
+The address is your Public Connection URL with `https` in place of `wss`, followed by the scope, the collection, and a document ID:
+
+[source,bash]
+----
+curl -X PUT \
+  'https://<id>.apps.cloud.couchbase.com:4984/<endpoint>.inventory.hotel/hotel-live-1' \
+  -u '<app-user>:<password>' \
+  -H 'Content-Type: application/json' \
+  -d '{"type":"hotel","source":"cbl-tutorial","name":"Hotel Live","city":"Leeds"}'
+----
+
+Do not touch the app.
+Within a few seconds the new hotel appears in the list.
+
+The live query you registered in Step 3 fires when the replicator writes the incoming document to the local database, and the UI updates itself.
+
+[#step-6-go-offline-and-keep-working]
+== Step 6: Go Offline and Keep Working
+
+. Put the device into airplane mode
+. Tap *Add a hotel* again, twice
+
+The records still appear on screen, and the sync state changes to `OFFLINE`.
+The app writes to the local database, which is always available, and needs no extra code to handle the outage.
+
+[#step-7-reconnect-and-watch-it-sync]
+== Step 7: Reconnect and Watch It Sync
+
+. Turn airplane mode off
+. Wait for the sync state to return to `IDLE`
+. Run the query from Step 4 again in Capella
+
+The replicator reconnects on its own and sends what you wrote while offline, so the results now include those hotels.
+
+[NOTE]
+====
+The replicator reconnects when the device is back on a network.
+If the device is online and App Services is unreachable, the replicator retries, and waits longer after each attempt.
+See xref:android:replication.adoc#lbl-cfg-keep-alive[Retry Configuration].
+====
+
+[#what-you-built]
+== What You Built
+
+* A local database that accepts writes with or without a network
+* Continuous two-way replication to Capella App Services
+* A live query that updates your UI when documents arrive from the cloud
+
+[#next-steps]
+== Next Steps
+
+* xref:android:replication.adoc[Remote Sync Gateway] for replication options, filters, and channels
+* xref:android:conflict.adoc[Handling Data Conflicts] for what happens when two devices edit the same document
+* xref:android:query-live.adoc[Live Queries] for the listener you used in this tutorial
+* xref:android:p2psync-multipeer.adoc[Multipeer Peer-to-Peer Replicator] to sync between devices with no cloud at all
+
+[#related-content]
+== Related Content
+++++
+<div class="card-row three-column-row">
+++++
+
+[.column]
+====== {empty}
+.How to . . .
+* xref:android:gs-prereqs.adoc[Prerequisites]
+* xref:android:gs-install.adoc[Install]
+* xref:android:gs-five-minutes.adoc[Quick Start]
+* xref:android:tutorial-cloud-sync.adoc[Add Cloud Sync]
+* xref:android:gs-build.adoc[Getting Started App]
+
+.
+
+[.column]
+====== {empty}
+.Learn more . . .
+* xref:android:database.adoc[Databases]
+* xref:android:document.adoc[Documents]
+* xref:android:blob.adoc[Blobs]
+* xref:android:replication.adoc[Remote Sync Gateway]
+* xref:android:conflict.adoc[Handling Data Conflicts]
+
+.
+
+[.column]
+====== {empty}
+.Dive Deeper . . .
+https://forums.couchbase.com/c/mobile/14[Mobile Forum] |
+https://blog.couchbase.com/[Blog] |
+https://docs.couchbase.com/tutorials/[Tutorials]
+
+.
+
+++++
+</div>
+++++

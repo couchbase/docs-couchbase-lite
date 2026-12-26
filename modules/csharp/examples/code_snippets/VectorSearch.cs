@@ -329,6 +329,41 @@ namespace api_walkthrough
             // end::vs-hybrid-ftmatch[]
         }
 
+        private void PredictionHybridQuery()
+        {
+            var database = new Database("my-database");
+
+            // tag::vs-hybrid-prediction[]
+            // Create a hybrid vector search query that uses the same prediction()
+            // expression as the vector index.
+            var sql = """
+                      SELECT META().id, color
+                      FROM _default.colors
+                      WHERE saturation > 0.5
+                      ORDER BY APPROX_VECTOR_DISTANCE(prediction(ColorModel, {"colorInput": color}).vector, $vector)
+                      LIMIT 8
+                      """;
+
+            var query = database.CreateQuery(sql);
+
+            // Get a vector, an array of float numbers, for the input color code.
+            // Normally, you will get the vector from your ML model.
+            var vector = Color.GetVector("FF00AA");
+
+            // Set the vector array to the parameter "$vector"
+            var queryParams = new Parameters();
+            queryParams.SetValue("vector", vector);
+            query.Parameters = queryParams;
+
+            // Execute the query
+            var results = query.Execute();
+            foreach (var r in results)
+            {
+                // process results
+            }
+            // end::vs-hybrid-prediction[]
+        }
+
         private void MustIncludeLimit()
         {
             var database = new Database("my-database");

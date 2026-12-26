@@ -196,8 +196,10 @@ static void query_access_props() {
 
 static void query_access_json() {
     cbl::Database database("mydb");
-    cbl::Query query(database, kCBLN1QLLanguage, "SELECT * FROM _");
     // tag::query-access-json[]
+    cbl::Query query(database, kCBLN1QLLanguage,
+        "SELECT meta().id AS id, name, city, type FROM _");
+
     cbl::ResultSet results = query.execute();
     for (cbl::Result result : results) {
         std::cout << "JSON Result :: " << result.toJSON().asString() << std::endl;
@@ -247,10 +249,10 @@ static void fts_index() {
     // tag::fts-index[]
     cbl::FullTextIndexConfiguration config{};
     config.expressionLanguage = kCBLN1QLLanguage;
-    config.expressions = "name";
+    config.expressions = "overview";
     config.ignoreAccents = false;
 
-    collection.createFullTextIndex("nameFTSIndex", config);
+    collection.createFullTextIndex("overviewFTSIndex", config);
     // end::fts-index[]
 }
 
@@ -258,13 +260,27 @@ static void fts_query() {
     cbl::Database database("mydb");
     // tag::fts-query[]
     cbl::Query query(database, kCBLN1QLLanguage,
-        "SELECT meta().id FROM _ WHERE MATCH(nameFTSIndex, \"'buy'\")");
+        "SELECT meta().id FROM _ WHERE MATCH(overviewFTSIndex, 'Michigan')");
 
     cbl::ResultSet results = query.execute();
     for (cbl::Result result : results) {
         std::cout << "Document id :: " << result[0].asstring() << std::endl;
     }
     // end::fts-query[]
+}
+
+static void fts_index_language() {
+    cbl::Database database("mydb");
+    cbl::Collection collection = database.getDefaultCollection();
+    // tag::fts-index-language[]
+    cbl::FullTextIndexConfiguration config{};
+    config.expressionLanguage = kCBLN1QLLanguage;
+    config.expressions = "overview";
+    config.language = "en";
+    config.ignoreAccents = true;
+
+    collection.createFullTextIndex("overviewFTSIndex", config);
+    // end::fts-index-language[]
 }
 
 static void query_index() {
@@ -372,6 +388,21 @@ static void scopes_manage_list() {
     // Get the Scope name of a Collection
     std::string scopeName = collA.scopeName();
     // end::scopes-manage-list[]
+}
+
+static void scopes_manage_change_listener() {
+    cbl::Database db("mydb");
+    cbl::Collection collection = db.getCollection("collA", "scopeA");
+    // tag::scopes-manage-change-listener[]
+    auto token = collection.addChangeListener([](cbl::CollectionChange* change) {
+        for (auto& docID : change->docIDs()) {
+            std::cout << "Changed: " << docID.asString() << std::endl;
+        }
+    });
+
+    // When you no longer need the changes
+    token.remove();
+    // end::scopes-manage-change-listener[]
 }
 
 // tag::local-win-conflict-resolver[]
@@ -496,6 +527,25 @@ static void sgw_act_rep_initialize() {
     cbl::CollectionConfiguration collectionConfig(collection);
     cbl::ReplicatorConfiguration replConfig({ collectionConfig }, target); // <.>
     // end::sgw-act-rep-initialize[]
+}
+
+static void configure_collections(cbl::Database database, cbl::Endpoint target) {
+    // tag::configure-collections[]
+    // Create the collections, or get them if they already exist
+    cbl::Collection hotels = database.createCollection("hotels", "travel");
+    cbl::Collection bookings = database.createCollection("bookings", "travel");
+
+    // Sync all the hotels
+    cbl::CollectionConfiguration hotelsConfig(hotels);
+
+    // Sync the bookings, but do not push drafts
+    cbl::CollectionConfiguration bookingsConfig(bookings);
+    bookingsConfig.pushFilter = [](cbl::Document document, CBLDocumentFlags flags) {
+        return document["status"].asString() != "draft";
+    };
+
+    cbl::ReplicatorConfiguration config({ hotelsConfig, bookingsConfig }, target);
+    // end::configure-collections[]
 }
 
 static void p2p_act_rep_config_cont() {
