@@ -2421,6 +2421,7 @@ import java.net.URISyntaxException;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -2460,8 +2461,10 @@ public class ReplicationExamples {
 
             // tag::p2p-act-rep-func[]
             // initialize the replicator configuration
-            new ReplicatorConfiguration(new URLEndpoint(new URI("wss://listener.com:8954"))) // <.>
-                .addCollections(collections, null)
+            new ReplicatorConfiguration(
+                CollectionConfiguration.fromCollections(collections),
+                new URLEndpoint(new URI("wss://listener.com:8954"))
+            ) // <.>
 
                 // tag::p2p-act-rep-config-type[]
                 // Set replicator type
@@ -2693,11 +2696,32 @@ public class ReplicationExamples {
         // tag::sgw-act-rep-initialize[]
         // initialize the replicator configuration
         ReplicatorConfiguration thisConfig = new ReplicatorConfiguration(
-            new URLEndpoint(new URI("wss://10.0.2.2:8954/travel-sample"))) // <.>
-            .addCollections(collections, null);
+            CollectionConfiguration.fromCollections(collections),
+            new URLEndpoint(new URI("wss://10.0.2.2:8954/travel-sample"))
+        ); // <.>
         // end::sgw-act-rep-initialize[]
     }
 
+
+    public void configureCollectionsExample(Database database, URLEndpoint targetEndpoint)
+        throws CouchbaseLiteException {
+        // tag::configure-collections[]
+        // Create the collections, or get them if they already exist
+        Collection hotels = database.createCollection("hotels", "travel");
+        Collection bookings = database.createCollection("bookings", "travel");
+
+        // Sync all the hotels
+        CollectionConfiguration hotelsConfig = new CollectionConfiguration(hotels);
+
+        // Sync the bookings, but do not push drafts
+        CollectionConfiguration bookingsConfig = new CollectionConfiguration(bookings)
+            .setPushFilter((document, flags) -> !"draft".equals(document.getString("status")));
+
+        ReplicatorConfiguration config = new ReplicatorConfiguration(
+            Arrays.asList(hotelsConfig, bookingsConfig),
+            targetEndpoint);
+        // end::configure-collections[]
+    }
 
     public void p2pReplicatorStatusExample(Replicator repl) {
         // tag::p2p-act-rep-status[]

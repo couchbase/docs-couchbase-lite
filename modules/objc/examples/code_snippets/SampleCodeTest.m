@@ -2091,9 +2091,10 @@
     NSURL *url = [NSURL URLWithString:@"ws://listener.com:55990/otherDB"];
     CBLURLEndpoint *endpoint = [[CBLURLEndpoint alloc] initWithURL:url]; // <.>
 
-    CBLCollectionConfiguration *collectionConfig = [[CBLCollectionConfiguration alloc] init];
+    CBLCollectionConfiguration *collectionConfig = [[CBLCollectionConfiguration alloc] initWithCollection:collection];
     CBLReplicatorConfiguration *replConfig = [[CBLReplicatorConfiguration alloc]
-                                          initWithTarget:endpoint]; // <.>
+                                          initWithCollections:@[collectionConfig]
+                                          target:endpoint]; // <.>
 
     // end::p2p-act-rep-initialize[]
     // tag::p2p-act-rep-config[]
@@ -2134,7 +2135,6 @@
     // end::p2p-act-rep-config[]
     // tag::p2p-act-rep-start-full[]
     // Apply configuration settings to the replicator
-    [replConfig addCollection:collection config:collectionConfig];
     self.replicator = [[CBLReplicator alloc] initWithConfig:replConfig]; // <.>
 
     // tag::p2p-act-rep-add-change-listener[]
@@ -2509,13 +2509,44 @@
     NSURL *url = [NSURL URLWithString:@"ws://10.0.2.2.com:55990/travel-sample"];
     CBLURLEndpoint *listener = [[CBLURLEndpoint alloc] initWithURL:url];
 
+    CBLCollectionConfiguration *collectionConfig = [[CBLCollectionConfiguration alloc] initWithCollection:collection];
     CBLReplicatorConfiguration *config = [[CBLReplicatorConfiguration alloc]
-                                          initWithTarget:listener]; // <.>
-    [config addCollection:collection config:nil];
+                                          initWithCollections:@[collectionConfig]
+                                          target:listener]; // <.>
 
     // end::sgw-act-rep-initialize[]
     // END -- snippets --
     NSLog(@"print to aviod warning %@", config.description);
+}
+
+- (void) dontTestConfigureCollections {
+    NSError *error = nil;
+    NSURL *url = [NSURL URLWithString:@"ws://10.0.2.2:4984/travel-sample"];
+    CBLURLEndpoint *targetEndpoint = [[CBLURLEndpoint alloc] initWithURL:url];
+
+    // tag::configure-collections[]
+    // Create the collections, or get them if they already exist
+    CBLCollection *hotels = [self.database createCollectionWithName:@"hotels"
+                                                              scope:@"travel" error:&error];
+    CBLCollection *bookings = [self.database createCollectionWithName:@"bookings"
+                                                                scope:@"travel" error:&error];
+
+    // Sync all the hotels
+    CBLCollectionConfiguration *hotelsConfig =
+        [[CBLCollectionConfiguration alloc] initWithCollection:hotels];
+
+    // Sync the bookings, but do not push drafts
+    CBLCollectionConfiguration *bookingsConfig =
+        [[CBLCollectionConfiguration alloc] initWithCollection:bookings];
+    bookingsConfig.pushFilter = ^BOOL(CBLDocument *document, CBLDocumentFlags flags) {
+        return ![[document stringForKey:@"status"] isEqualToString:@"draft"];
+    };
+
+    CBLReplicatorConfiguration *config = [[CBLReplicatorConfiguration alloc]
+                                          initWithCollections:@[hotelsConfig, bookingsConfig]
+                                          target:targetEndpoint];
+    // end::configure-collections[]
+    NSLog(@"%@", config.description);
 }
 
 - (void) dontTestAPIChanges3_0 {

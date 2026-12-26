@@ -2686,6 +2686,30 @@ public class MyClass
         // end::sgw-act-rep-initialize[]
     }
 
+    public void ConfigureCollections()
+    {
+        var database = Database;
+        var targetEndpoint = new URLEndpoint(new Uri("wss://10.0.2.2:4984/travel-sample"));
+
+        // tag::configure-collections[]
+        // Create the collections, or get them if they already exist
+        var hotels = database.CreateCollection("hotels", "travel");
+        var bookings = database.CreateCollection("bookings", "travel");
+
+        var config = new ReplicatorConfiguration(targetEndpoint);
+
+        // Sync all the hotels
+        config.AddCollection(hotels);
+
+        // Sync the bookings, but do not push drafts
+        var bookingsConfig = new CollectionConfiguration
+        {
+            PushFilter = (document, flags) => document.GetString("status") != "draft"
+        };
+        config.AddCollection(bookings, bookingsConfig);
+        // end::configure-collections[]
+    }
+
     // tag::custom-logger
     internal class MyCoolCustomLogger : ILogger
     {
