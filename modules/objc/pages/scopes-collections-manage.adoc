@@ -109,6 +109,16 @@ include::objc:example$code_snippets/SampleCodeTest.m[tags="scopes-manage-index-c
 [#drop-a-collection]
 == Drop a Collection
 
+When you drop a collection, Couchbase Lite permanently deletes the collection and all its documents from the local database.
+You can drop any collection except the default collection.
+
+Before you drop a collection:
+
+* Remove the listeners of any live queries that use the collection.
+* Stop any replicator that includes the collection.
+To continue to replicate your other collections, create a replicator without it.
+* If you plan to create a collection with the same name later, delete the collection's indexes.
+
 .Drop a Collection
 
 
@@ -124,8 +134,19 @@ include::objc:example$code_snippets/SampleCodeTest.m[tags="scopes-manage-drop-co
 ====
 
 
-NOTE: There is no need to drop a user-defined scope.
-User-defined scopes are dropped when the collections associated with them contain no documents.
+After you drop a collection:
+
+* *Documents:* The documents are deleted, including any changes that you have not replicated.
+* *Blobs:* The blob files stay on the device until you compact the database.
+Compacting deletes the blobs that no remaining document uses.
+See xref:objc:database.adoc#lbl-db-util[Database Maintenance].
+* *Collection objects:* Any `CBLCollection` objects that you have for the collection are no longer valid, and their change listeners receive no more events.
+* *Synced data:* The drop is not replicated, so the collection and its documents stay on Sync Gateway.
+If you create the collection again and want to pull all its documents, reset the replicator's checkpoint.
+See xref:objc:replication.adoc#lbl-repl-ckpt[Checkpoint Starts].
+
+NOTE: You do not need to drop a user-defined scope.
+Couchbase Lite drops it when you drop its last collection.
 
 [#list-scopes-and-collections]
 == List Scopes and Collections
