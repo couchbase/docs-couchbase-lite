@@ -55,13 +55,14 @@ namespace api_walkthrough
             // tag::getting-started[]
 
             // using System;
+            // using System.Diagnostics;
             // using Couchbase.Lite;
             // using Couchbase.Lite.Query;
             // using Couchbase.Lite.Sync;
 
             // Get the database (and create it if it doesn't exist)
             var database = new Database("mydb");
-            var collection = Database!.GetDefaultCollection();
+            var collection = database.GetDefaultCollection();
 
             // Create a new document (i.e. a record) in the database
             using var createdDoc = new MutableDocument();
