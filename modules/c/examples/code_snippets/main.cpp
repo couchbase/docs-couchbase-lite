@@ -541,6 +541,23 @@ static void list_scopes_and_collections(){
     // end::scopes-manage-list[]
 }
 
+// tag::scopes-manage-change-listener[]
+static void collection_listener(void* context, const CBLCollectionChange* change) {
+    for (unsigned i = 0; i < change->numDocs; i++) {
+        printf("Changed :: %.*s\n", (int)change->docIDs[i].size, (const char *)change->docIDs[i].buf);
+    }
+}
+
+static void collection_change_listener() {
+    CBLCollection* collection = CBLDatabase_DefaultCollection(kDatabase, NULL);
+
+    CBLListenerToken* token = CBLCollection_AddChangeListener(collection, collection_listener, NULL);
+
+    // When you no longer need the changes
+    CBLListener_Remove(token);
+}
+// end::scopes-manage-change-listener[]
+
 static void load_prebuilt() {
     CBL_DeleteDatabase(FLSTR("travel-sample.cblite2"), kFLSliceNull, NULL);
 

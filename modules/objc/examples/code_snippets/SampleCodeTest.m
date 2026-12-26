@@ -2642,6 +2642,17 @@
     NSArray* collections = [database collections:@"myScopeName" error:&error];
     NSLog(@"I have %d scopes and %d collections", (int)scopes.count, (int)collections.count);
     // end::scopes-manage-list[]
+
+    // tag::scopes-manage-change-listener[]
+    id<CBLListenerToken> token = [collection addChangeListener:^(CBLCollectionChange *change) {
+        for (NSString *docID in change.documentIDs) {
+            NSLog(@"Changed in %@: %@", change.collection.name, docID);
+        }
+    }];
+
+    // When you no longer need the changes
+    [token remove];
+    // end::scopes-manage-change-listener[]
     
     // tag::scopes-manage-drop-collection[]
     BOOL success = [database deleteCollectionWithName:@"myCollectionName"

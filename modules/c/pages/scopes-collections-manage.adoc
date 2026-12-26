@@ -209,4 +209,46 @@ include::c:example$code_snippets_cpp/cbl_cpp.cpp[tag=scopes-manage-list,indent=0
 =====
 ====
 
+[#listen-for-collection-changes]
+== Listen for Collection Changes
 
+You can register a listener that Couchbase Lite calls when documents in a collection change.
+The change event holds the collection and the IDs of the documents that changed.
+One event can hold several IDs, for example after a batch operation.
+
+The listener is also called when a document is deleted, purged, or expires.
+If you then get the document by its ID, no document is returned.
+
+.Listen for Collection Changes
+
+====
+[{tabs}]
+=====
+C::
++
+--
+[source, c]
+----
+include::c:example$code_snippets/main.cpp[tags="scopes-manage-change-listener", indent=0]
+----
+--
+
+C++::
++
+--
+[source, cpp]
+----
+include::c:example$code_snippets_cpp/cbl_cpp.cpp[tags="scopes-manage-change-listener", indent=0]
+----
+--
+=====
+====
+
+The listener can run on any thread.
+To choose when listeners run, use `CBLDatabase_BufferNotifications` and `CBLDatabase_SendNotifications`.
+Keep the collection object for as long as you want to receive changes.
+In C++, also keep the token: the listener is removed when the token is destroyed.
+
+To stop listening, remove the listener with the token that you received when you added it.
+
+To listen for changes to one document, see xref:c:document.adoc#document-change-events[Document change events].
