@@ -1334,33 +1334,32 @@ namespace api_walkthrough
             }
             // end::query-access-all[]
             // ReSharper restore CollectionNeverQueried.Local
+        }
+
+        public void testQueryAccessJson()
+        {
+            var collection = Database!.GetDefaultCollection();
 
             // tag::query-access-json[]
+            var query = QueryBuilder
+                .Select(SelectResult.Expression(Meta.ID),
+                    SelectResult.Property("name"),
+                    SelectResult.Property("city"),
+                    SelectResult.Property("type"))
+                .From(DataSource.Collection(collection));
+
             foreach (var result in query.Execute()) {
+                // Get the result as a JSON string
+                var json = result.ToJSON();
 
-                // get the result into a JSON String
-                var docJSONString = result.ToJSON();
-
-                // Get a native dictionary object using the JSON string
-                var dictFromJSONString =
-                      JsonSerializer.
-                        Deserialize<Dictionary<string, object>>
-                          (docJSONString);
-
-                // use the created dictionary
-                if (dictFromJSONString != null) {
-                    var docID = dictFromJSONString["id"].ToString();
-                    var docName = dictFromJSONString["name"].ToString();
-                    var docCity = dictFromJSONString["city"].ToString();
-                    var docType = dictFromJSONString["type"].ToString();
-                }
-
-                //Get a custom object using the JSON string
-                var hotel = JsonSerializer.Deserialize<Hotel>(docJSONString);
-
+                // Pass the string to an API that takes JSON
+                SendToWebService(json);
             }
             // end::query-access-json[]
         }
+
+        // Stands for your own code that takes a JSON string
+        private static void SendToWebService(string json) { }
 
         public static void testQuerySyntaxProps()
         {

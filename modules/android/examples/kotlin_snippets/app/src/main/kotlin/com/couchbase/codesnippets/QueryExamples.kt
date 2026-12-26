@@ -38,7 +38,6 @@ import com.couchbase.lite.SelectResult
 import com.couchbase.lite.ValueIndexConfigurationFactory
 import com.couchbase.lite.ValueIndexItem
 import com.couchbase.lite.newConfig
-import com.fasterxml.jackson.databind.ObjectMapper
 
 
 private const val TAG = "QUERY"
@@ -618,37 +617,29 @@ fun prepareIndexLanguageExample(collection: Collection) {
 }
 
 fun querySyntaxJsonExample(collection: Collection) {
-    // Example assumes Hotel class object defined elsewhere
-    // Build the query
-    val listQuery = QueryBuilder.select(SelectResult.all())
+    // tag::query-access-json[]
+    val query = QueryBuilder.select(
+        SelectResult.expression(Meta.id),
+        SelectResult.property("name"),
+        SelectResult.property("city"),
+        SelectResult.property("type")
+    )
         .from(DataSource.collection(collection))
 
-    // tag::query-access-json[]
-    // Uses Jackson JSON processor
-    val mapper = ObjectMapper()
-    val hotels = mutableListOf<Hotel>()
-
-    listQuery.execute().use { rs ->
+    query.execute().use { rs ->
         rs.forEach {
+            // Get the result as a JSON string
+            val json = it.toJSON()
 
-            // Get result as JSON string
-            val json = it.toJSON() // <.>
-
-            // Get Hashmap from JSON string
-            val dictFromJSONstring = mapper.readValue(json, HashMap::class.java) // <.>
-
-            // Use created hashmap
-            val hotelId = dictFromJSONstring["id"].toString() //
-            val hotelType = dictFromJSONstring["type"].toString()
-            val hotelname = dictFromJSONstring["name"].toString()
-
-            // Get custom object from JSON string
-            val thisHotel = mapper.readValue(json, Hotel::class.java) // <.>
-            hotels.add(thisHotel)
+            // Pass the string to an API that takes JSON
+            sendToWebService(json)
         }
     }
     // end::query-access-json[]
 }
+
+// Stands for your own code that takes a JSON string
+private fun sendToWebService(json: String) { }
 
 fun docsOnlyQuerySyntaxN1QL(thisDb: Database): List<Result> {
     // For Documentation -- N1QL Query using parameters
