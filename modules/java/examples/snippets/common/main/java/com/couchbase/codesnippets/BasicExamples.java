@@ -19,6 +19,7 @@ import org.jetbrains.annotations.NotNull;
 
 import com.couchbase.lite.Array;
 import com.couchbase.lite.Collection;
+import com.couchbase.lite.CouchbaseLite;
 import com.couchbase.lite.CouchbaseLiteException;
 import com.couchbase.lite.Database;
 import com.couchbase.lite.Dictionary;
@@ -34,58 +35,61 @@ public class BasicExamples {
 
         public void datatypeUsage() throws CouchbaseLiteException {
             // tag::datatype_usage_createdb[]
+            // Initialize Couchbase Lite, once, before any other call
+            CouchbaseLite.init();
+
             // Get the database (and create it if it doesn’t exist).
             Database database = new Database("getting-started");
-            try (Collection collection = database.getCollection("myCollection")) {
-                if (collection == null) { throw new IllegalStateException("collection not found"); }
 
-                // end::datatype_usage_createdb[]
-                // tag::datatype_usage_createdoc[]
-                // Create your new document
-                MutableDocument mutableDoc = new MutableDocument();
+            // Get the collection (and create it if it doesn’t exist).
+            Collection collection = database.createCollection("myCollection");
 
-                // end::datatype_usage_createdoc[]
-                // tag::datatype_usage_mutdict[]
-                // Create a new mutable dictionary and populate some keys/values
-                MutableDictionary address = new MutableDictionary();
-                address.setString("street", "1 Main st.");
-                address.setString("city", "San Francisco");
-                address.setString("state", "CA");
-                address.setString("country", "USA");
-                address.setString("code", "90210");
+            // end::datatype_usage_createdb[]
+            // tag::datatype_usage_createdoc[]
+            // Create your new document
+            MutableDocument mutableDoc = new MutableDocument();
 
-                // end::datatype_usage_mutdict[]
-                // tag::datatype_usage_mutarray[]
-                // Create and populate mutable array
-                MutableArray phones = new MutableArray();
-                phones.addString("650-000-0000");
-                phones.addString("650-000-0001");
+            // end::datatype_usage_createdoc[]
+            // tag::datatype_usage_mutdict[]
+            // Create a new mutable dictionary and populate some keys/values
+            MutableDictionary address = new MutableDictionary();
+            address.setString("street", "1 Main st.");
+            address.setString("city", "San Francisco");
+            address.setString("state", "CA");
+            address.setString("country", "USA");
+            address.setString("code", "90210");
 
-                // end::datatype_usage_mutarray[]
-                // tag::datatype_usage_populate[]
-                // Initialize and populate the document
+            // end::datatype_usage_mutdict[]
+            // tag::datatype_usage_mutarray[]
+            // Create and populate mutable array
+            MutableArray phones = new MutableArray();
+            phones.addString("650-000-0000");
+            phones.addString("650-000-0001");
 
-                // Add document type to document properties <.>
-                mutableDoc.setString("type", "hotel");
+            // end::datatype_usage_mutarray[]
+            // tag::datatype_usage_populate[]
+            // Initialize and populate the document
 
-                // Add hotel name string to document properties <.>
-                mutableDoc.setString("name", "Hotel Java Mo");
+            // Add document type to document properties <.>
+            mutableDoc.setString("type", "hotel");
 
-                // Add float to document properties <.>
-                mutableDoc.setFloat("room_rate", 121.75F);
+            // Add hotel name string to document properties <.>
+            mutableDoc.setString("name", "Hotel Java Mo");
 
-                // Add dictionary to document's properties <.>
-                mutableDoc.setDictionary("address", address);
+            // Add float to document properties <.>
+            mutableDoc.setFloat("room_rate", 121.75F);
 
-                // Add array to document's properties <.>
-                mutableDoc.setArray("phones", phones);
+            // Add dictionary to document's properties <.>
+            mutableDoc.setDictionary("address", address);
 
-                // end::datatype_usage_populate[]
-                // tag::datatype_usage_persist[]
-                // Save the document changes <.>
-                collection.save(mutableDoc);
-                // end::datatype_usage_persist[]
-            }
+            // Add array to document's properties <.>
+            mutableDoc.setArray("phones", phones);
+
+            // end::datatype_usage_populate[]
+            // tag::datatype_usage_persist[]
+            // Save the document changes <.>
+            collection.save(mutableDoc);
+            // end::datatype_usage_persist[]
 
             // tag::datatype_usage_closedb[]
             // Close the database <.>

@@ -147,6 +147,15 @@ include::csharp:example$code_snippets/VectorSearch.cs[tags=vs-create-index]
 This method generates vectors to be indexed for each document at the index time by using the `prediction()` function.
 The key difference to note is that the `config` object uses the output of the `prediction()` function as the `expression` parameter to generate the vector index.
 
+A predictive model wraps your machine learning model so that Couchbase Lite can call it from a query or an index.
+The `prediction()` function calls the model by name and passes it values from the document.
+With `prediction()` in the index expression, Couchbase Lite creates each vector from the document's own properties.
+Your documents do not need to store vectors, and Couchbase Lite updates the index when you save a document.
+
+Register the model each time your app starts, before it creates the index or saves documents.
+If the model returns no vector for a document, the document is not in the index.
+For more information about predictive models, see xref:csharp:querybuilder.adoc#lbl-predquery[Predictive Query].
+
 [source, csharp]
 ----
         
@@ -291,6 +300,22 @@ Below is an example of using Hybrid Search with the Full Text `match()` function
 ----
         
 include::csharp:example$code_snippets/VectorSearch.cs[tags=vs-hybrid-ftmatch]
+
+----
+
+=== Prediction with Hybrid Vector Search
+
+Below is an example of using Hybrid Search with a vector index that uses the `prediction()` function.
+
+Use the same `prediction()` expression in the query as in the index, so that the query can find the index.
+The query reads the vectors from the index, and does not run the model again for each document.
+Create the target vector with the same model, so that the query can compare it with the vectors in the index.
+The `WHERE` clause filters on other properties, such as `saturation` in the example.
+
+[source, csharp]
+----
+
+include::csharp:example$code_snippets/VectorSearch.cs[tags=vs-hybrid-prediction]
 
 ----
 

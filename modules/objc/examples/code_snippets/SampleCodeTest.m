@@ -238,7 +238,7 @@
     CBLLogFileConfiguration *config = [[CBLLogFileConfiguration alloc] initWithDirectory:tempFolder]; // <.>
     config.maxRotateCount = 12; // <.>
     config.maxSize = 524288; // <.>
-    config.usePlainText = YES; // <.>
+    config.usePlainText = NO; // <.>
     [CBLDatabase.log.file setConfig:config];
     [CBLDatabase.log.file setLevel:kCBLLogLevelVerbose]; // <.>
     // end::file-logging[]
@@ -310,6 +310,38 @@
     [mutableDocument setString:@"apples" forKey:@"name"];
     [collection saveDocument:mutableDocument error:&error];
     // end::update-document[]
+}
+
+- (void) dontTestDeleteDocument {
+    // tag::delete-document[]
+    NSError *error;
+    CBLDocument *document = [self.collection documentWithID:@"task-001" error:&error];
+    if (document) {
+        [self.collection deleteDocument:document error:&error];
+    }
+    // end::delete-document[]
+}
+
+- (void) dontTestDeleteDocumentFailOnConflict {
+    // tag::delete-document-concurrency[]
+    NSError *error;
+    CBLDocument *document = [self.collection documentWithID:@"task-001" error:&error];
+    if (document) {
+        BOOL deleted = [self.collection deleteDocument:document
+                                    concurrencyControl:kCBLConcurrencyControlFailOnConflict
+                                                 error:&error];
+        if (!deleted && error.code == CBLErrorConflict) {
+            NSLog(@"The document changed after it was read.");
+        }
+    }
+    // end::delete-document-concurrency[]
+}
+
+- (void) dontTestPurgeDocument {
+    // tag::purge-document[]
+    NSError *error;
+    [self.collection purgeDocumentWithID:@"task-001" error:&error];
+    // end::purge-document[]
 }
 
 - (void) dontTestTypedAcessors {
@@ -1060,10 +1092,10 @@
 
     // tag::fts-index[]
     // Insert documents
-    NSArray *overviews = @[@"buy groceries", @"play chess", @"book travels", @"buy museum tickets"];
+    NSArray *overviews = @[@"Handy for the nice beaches in Southport", @"Close to Turnpike.", @"By Michigan football's Big House"];
     for (NSString *overview in overviews) {
         CBLMutableDocument *doc = [[CBLMutableDocument alloc] init];
-        [doc setString:@"task" forKey:@"type"];
+        [doc setString:@"hotel" forKey:@"type"];
         [doc setString:overview forKey:@"overview"];
         [collection saveDocument:doc error:&error];
     }
@@ -1104,18 +1136,18 @@
 
     // tag::fts-index_Querybuilder[]
     // Insert documents
-    NSArray *tasks = @[@"buy groceries", @"play chess", @"book travels", @"buy museum tickets"];
-    for (NSString *task in tasks) {
+    NSArray *overviews = @[@"Handy for the nice beaches in Southport", @"Close to Turnpike.", @"By Michigan football's Big House"];
+    for (NSString *overview in overviews) {
         CBLMutableDocument *doc = [[CBLMutableDocument alloc] init];
-        [doc setString:@"task" forKey:@"type"];
-        [doc setString:task forKey:@"name"];
+        [doc setString:@"hotel" forKey:@"type"];
+        [doc setString:overview forKey:@"overview"];
         [collection saveDocument:doc error:&error];
     }
 
     // Create index
-    CBLFullTextIndex *index = [CBLIndexBuilder fullTextIndexWithItems:@[[CBLFullTextIndexItem property:@"name"]]];
+    CBLFullTextIndex *index = [CBLIndexBuilder fullTextIndexWithItems:@[[CBLFullTextIndexItem property:@"overview"]]];
     index.ignoreAccents = NO;
-    [collection createIndex:index name:@"nameFTSIndex" error:&error];
+    [collection createIndex:index name:@"overviewFTSIndex" error:&error];
     // end::fts-index_Querybuilder[]
 }
 
@@ -1124,8 +1156,8 @@
     CBLCollection *collection = [self.database defaultCollection:nil];
 
     // tag::fts-query_Querybuilder[]
-    id exp = [CBLQueryExpression fullTextIndex:@"nameFTSIndex"];
-    CBLQueryExpression *where = [CBLQueryFullTextFunction matchWithIndex:exp query:@"'buy'"];
+    id exp = [CBLQueryExpression fullTextIndex:@"overviewFTSIndex"];
+    CBLQueryExpression *where = [CBLQueryFullTextFunction matchWithIndex:exp query:@"'michigan'"];
     
     CBLQuery *query =
       [CBLQueryBuilder
@@ -1138,6 +1170,20 @@
         NSLog(@"document id %@", [result stringAtIndex:0]);
     }
     // end::fts-query_Querybuilder[]
+}
+
+- (void) dontTestCreateFullTextIndexLanguage {
+    NSError *error;
+    CBLCollection *collection = [self.database defaultCollection:nil];
+
+    // tag::fts-index-language[]
+    CBLFullTextIndexConfiguration *config =
+      [[CBLFullTextIndexConfiguration alloc] initWithExpression:@[@"overview"]
+                                                  ignoreAccents:YES
+                                                       language:@"en"];
+
+    [collection createIndexWithName:@"overviewFTSIndex" config:config error:&error];
+    // end::fts-index-language[]
 }
 
 
@@ -1315,6 +1361,21 @@
     [replConfig addCollection:collection config:nil];
     replConfig.headers = @{@"CustomHeaderName" :@"Value"};
     // end::replication-custom-header[]
+}
+
+- (void) dontTestBearerTokenAuthentication:(NSString *)idToken {
+    CBLCollection *collection = [self.database defaultCollection:nil];
+
+    // tag::bearer-token-authentication[]
+    NSURL *url = [NSURL URLWithString:@"ws://localhost:4984/mydatabase"];
+    CBLURLEndpoint *target = [[CBLURLEndpoint alloc] initWithURL:url];
+    CBLReplicatorConfiguration *replConfig = [[CBLReplicatorConfiguration alloc] initWithTarget:target];
+    [replConfig addCollection:collection config:nil];
+    replConfig.headers = @{@"Authorization": [NSString stringWithFormat:@"Bearer %@", idToken]};
+
+    self.replicator = [[CBLReplicator alloc] initWithConfig:replConfig];
+    [self.replicator start];
+    // end::bearer-token-authentication[]
 }
 
 - (void) dontTestHandlingReplicationError {
@@ -1769,29 +1830,32 @@
     } // end for
 
     // end::query-access-all[]
+}
+
+- (void) dontTestQueryAccessJson {
+    NSError *error;
+    CBLCollection *collection = [self.database defaultCollection:&error];
 
     // tag::query-access-json[]
-    CBLQueryResultSet *rs = [query execute:&error];
-    for (CBLQueryResult *result in rs) {
+    CBLQuery *query = [CBLQueryBuilder select:@[[CBLQuerySelectResult expression:[CBLQueryMeta id]],
+                                                [CBLQuerySelectResult property:@"name"],
+                                                [CBLQuerySelectResult property:@"city"],
+                                                [CBLQuerySelectResult property:@"type"]]
+                                         from:[CBLQueryDataSource collection:collection]];
 
-        // Get result as a JSON string
+    CBLQueryResultSet *results = [query execute:&error];
+    for (CBLQueryResult *result in results) {
+        // Get the result as a JSON string
         NSString *json = [result toJSON];
 
-        // Get an native Obj-C object from the Json String
-        NSDictionary *dict = [NSJSONSerialization JSONObjectWithData:[json dataUsingEncoding:NSUTF8StringEncoding]
-                                                                         options:NSJSONReadingAllowFragments
-                                                                           error:&error];
-
-        // Log generated Json and Native objects
-        // For demo/example purposes
-        NSLog(@"Json String %@", json);
-        NSLog(@"Native Object %@", dict);
-
-    }; // end for
-
+        // Pass the string to an API that takes JSON
+        [self sendToWebService:json];
+    }
     // end::query-access-json[]
+}
 
-} // end function
+// Stands for your own code that takes a JSON string
+- (void) sendToWebService: (NSString *)json { }
 
 - (void) dontTestQuerySyntaxAndAccessProps {
     NSError *error = nil;
@@ -2027,9 +2091,10 @@
     NSURL *url = [NSURL URLWithString:@"ws://listener.com:55990/otherDB"];
     CBLURLEndpoint *endpoint = [[CBLURLEndpoint alloc] initWithURL:url]; // <.>
 
-    CBLCollectionConfiguration *collectionConfig = [[CBLCollectionConfiguration alloc] init];
+    CBLCollectionConfiguration *collectionConfig = [[CBLCollectionConfiguration alloc] initWithCollection:collection];
     CBLReplicatorConfiguration *replConfig = [[CBLReplicatorConfiguration alloc]
-                                          initWithTarget:endpoint]; // <.>
+                                          initWithCollections:@[collectionConfig]
+                                          target:endpoint]; // <.>
 
     // end::p2p-act-rep-initialize[]
     // tag::p2p-act-rep-config[]
@@ -2070,7 +2135,6 @@
     // end::p2p-act-rep-config[]
     // tag::p2p-act-rep-start-full[]
     // Apply configuration settings to the replicator
-    [replConfig addCollection:collection config:collectionConfig];
     self.replicator = [[CBLReplicator alloc] initWithConfig:replConfig]; // <.>
 
     // tag::p2p-act-rep-add-change-listener[]
@@ -2445,13 +2509,44 @@
     NSURL *url = [NSURL URLWithString:@"ws://10.0.2.2.com:55990/travel-sample"];
     CBLURLEndpoint *listener = [[CBLURLEndpoint alloc] initWithURL:url];
 
+    CBLCollectionConfiguration *collectionConfig = [[CBLCollectionConfiguration alloc] initWithCollection:collection];
     CBLReplicatorConfiguration *config = [[CBLReplicatorConfiguration alloc]
-                                          initWithTarget:listener]; // <.>
-    [config addCollection:collection config:nil];
+                                          initWithCollections:@[collectionConfig]
+                                          target:listener]; // <.>
 
     // end::sgw-act-rep-initialize[]
     // END -- snippets --
     NSLog(@"print to aviod warning %@", config.description);
+}
+
+- (void) dontTestConfigureCollections {
+    NSError *error = nil;
+    NSURL *url = [NSURL URLWithString:@"ws://10.0.2.2:4984/travel-sample"];
+    CBLURLEndpoint *targetEndpoint = [[CBLURLEndpoint alloc] initWithURL:url];
+
+    // tag::configure-collections[]
+    // Create the collections, or get them if they already exist
+    CBLCollection *hotels = [self.database createCollectionWithName:@"hotels"
+                                                              scope:@"travel" error:&error];
+    CBLCollection *bookings = [self.database createCollectionWithName:@"bookings"
+                                                                scope:@"travel" error:&error];
+
+    // Sync all the hotels
+    CBLCollectionConfiguration *hotelsConfig =
+        [[CBLCollectionConfiguration alloc] initWithCollection:hotels];
+
+    // Sync the bookings, but do not push drafts
+    CBLCollectionConfiguration *bookingsConfig =
+        [[CBLCollectionConfiguration alloc] initWithCollection:bookings];
+    bookingsConfig.pushFilter = ^BOOL(CBLDocument *document, CBLDocumentFlags flags) {
+        return ![[document stringForKey:@"status"] isEqualToString:@"draft"];
+    };
+
+    CBLReplicatorConfiguration *config = [[CBLReplicatorConfiguration alloc]
+                                          initWithCollections:@[hotelsConfig, bookingsConfig]
+                                          target:targetEndpoint];
+    // end::configure-collections[]
+    NSLog(@"%@", config.description);
 }
 
 - (void) dontTestAPIChanges3_0 {
@@ -2610,6 +2705,17 @@
     NSArray* collections = [database collections:@"myScopeName" error:&error];
     NSLog(@"I have %d scopes and %d collections", (int)scopes.count, (int)collections.count);
     // end::scopes-manage-list[]
+
+    // tag::scopes-manage-change-listener[]
+    id<CBLListenerToken> token = [collection addChangeListener:^(CBLCollectionChange *change) {
+        for (NSString *docID in change.documentIDs) {
+            NSLog(@"Changed in %@: %@", change.collection.name, docID);
+        }
+    }];
+
+    // When you no longer need the changes
+    [token remove];
+    // end::scopes-manage-change-listener[]
     
     // tag::scopes-manage-drop-collection[]
     BOOL success = [database deleteCollectionWithName:@"myCollectionName"
