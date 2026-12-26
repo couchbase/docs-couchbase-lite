@@ -72,6 +72,7 @@ import com.couchbase.codesnippets.util.log
 import com.couchbase.lite.BasicAuthenticator
 import com.couchbase.lite.Blob
 import com.couchbase.lite.Collection
+import com.couchbase.lite.ConcurrencyControl
 import com.couchbase.lite.CouchbaseLite
 import com.couchbase.lite.DataSource
 import com.couchbase.lite.Database
@@ -304,6 +305,31 @@ class BasicExamples(private val context: Context) {
             collection.save(it)
         }
         // end::update-document[]
+    }
+
+    // ### Delete and purge
+    fun deleteDocumentExample(collection: Collection) {
+        // tag::delete-document[]
+        collection.getDocument("task-001")?.let {
+            collection.delete(it)
+        }
+        // end::delete-document[]
+    }
+
+    fun deleteDocumentFailOnConflictExample(collection: Collection) {
+        // tag::delete-document-concurrency[]
+        collection.getDocument("task-001")?.let {
+            if (!collection.delete(it, ConcurrencyControl.FAIL_ON_CONFLICT)) {
+                println("The document changed after it was read.")
+            }
+        }
+        // end::delete-document-concurrency[]
+    }
+
+    fun purgeDocumentExample(collection: Collection) {
+        // tag::purge-document[]
+        collection.purge("task-001")
+        // end::purge-document[]
     }
 
     // ### Typed Accessors
@@ -663,6 +689,20 @@ class CollectionExamples {
             }
         }
         // end::scopes-manage-list[]
+    }
+
+    // Listen for changes to the documents in a collection
+    fun listenForCollectionChanges(collection: Collection) {
+        // tag::scopes-manage-change-listener[]
+        val token = collection.addChangeListener { change ->
+            change.documentIDs.forEach { docId ->
+                log("Changed in ${change.collection.name}: $docId")
+            }
+        }
+
+        // When you no longer need the changes
+        token.remove()
+        // end::scopes-manage-change-listener[]
     }
 }
 //
@@ -1886,7 +1926,6 @@ import com.couchbase.lite.SelectResult
 import com.couchbase.lite.ValueIndexConfigurationFactory
 import com.couchbase.lite.ValueIndexItem
 import com.couchbase.lite.newConfig
-import com.fasterxml.jackson.databind.ObjectMapper
 
 
 private const val TAG = "QUERY"
@@ -2456,38 +2495,39 @@ fun ftsQueryBuilderExample(collection: Collection) {
     // end::fts-query_Querybuilder[]
 }
 
+fun prepareIndexLanguageExample(collection: Collection) {
+    // tag::fts-index-language[]
+    collection.createIndex(
+        "overviewFTSIndex",
+        FullTextIndexConfigurationFactory.newConfig("overview", language = "en", ignoreAccents = true)
+    )
+    // end::fts-index-language[]
+}
+
 fun querySyntaxJsonExample(collection: Collection) {
-    // Example assumes Hotel class object defined elsewhere
-    // Build the query
-    val listQuery = QueryBuilder.select(SelectResult.all())
+    // tag::query-access-json[]
+    val query = QueryBuilder.select(
+        SelectResult.expression(Meta.id),
+        SelectResult.property("name"),
+        SelectResult.property("city"),
+        SelectResult.property("type")
+    )
         .from(DataSource.collection(collection))
 
-    // tag::query-access-json[]
-    // Uses Jackson JSON processor
-    val mapper = ObjectMapper()
-    val hotels = mutableListOf<Hotel>()
-
-    listQuery.execute().use { rs ->
+    query.execute().use { rs ->
         rs.forEach {
+            // Get the result as a JSON string
+            val json = it.toJSON()
 
-            // Get result as JSON string
-            val json = it.toJSON() // <.>
-
-            // Get Hashmap from JSON string
-            val dictFromJSONstring = mapper.readValue(json, HashMap::class.java) // <.>
-
-            // Use created hashmap
-            val hotelId = dictFromJSONstring["id"].toString() //
-            val hotelType = dictFromJSONstring["type"].toString()
-            val hotelname = dictFromJSONstring["name"].toString()
-
-            // Get custom object from JSON string
-            val thisHotel = mapper.readValue(json, Hotel::class.java) // <.>
-            hotels.add(thisHotel)
+            // Pass the string to an API that takes JSON
+            sendToWebService(json)
         }
     }
     // end::query-access-json[]
 }
+
+// Stands for your own code that takes a JSON string
+private fun sendToWebService(json: String) { }
 
 fun docsOnlyQuerySyntaxN1QL(thisDb: Database): List<Result> {
     // For Documentation -- N1QL Query using parameters
@@ -2552,6 +2592,7 @@ import com.couchbase.codesnippets.util.log
 import com.couchbase.lite.BasicAuthenticator
 import com.couchbase.lite.ClientCertificateAuthenticator
 import com.couchbase.lite.Collection
+import com.couchbase.lite.CollectionConfiguration
 import com.couchbase.lite.CollectionConfigurationFactory
 import com.couchbase.lite.CouchbaseLiteException
 import com.couchbase.lite.Database
@@ -2701,6 +2742,21 @@ class ReplicationExamples {
         // end::replication-custom-header[]
     }
 
+    fun bearerTokenAuthenticationExample(collections: Set<Collection>, idToken: String) {
+        // tag::bearer-token-authentication[]
+        // Create replicator (be sure to hold a reference somewhere that will prevent the Replicator from being GCed)
+        val repl = Replicator(
+            ReplicatorConfigurationFactory.newConfig(
+                collections = CollectionConfiguration.fromCollections(collections),
+                target = URLEndpoint(URI("ws://localhost:4984/mydatabase")),
+                headers = mapOf("Authorization" to "Bearer $idToken")
+            )
+        )
+        repl.start()
+        thisReplicator = repl
+        // end::bearer-token-authentication[]
+    }
+
     fun testReplicationPushFilter(collections: Set<Collection>) {
         // tag::replication-push-filter[]
         val collectionConfig = collections.map { collection ->
@@ -2805,6 +2861,26 @@ class ReplicationExamples {
             target = URLEndpoint(URI("wss://10.0.2.2:8954/travel-sample")) // <.>
         )
         // end::sgw-act-rep-initialize[]
+    }
+
+    fun configureCollectionsExample(database: Database, targetEndpoint: URLEndpoint) {
+        // tag::configure-collections[]
+        // Create the collections, or get them if they already exist
+        val hotels = database.createCollection("hotels", "travel")
+        val bookings = database.createCollection("bookings", "travel")
+
+        // Sync all the hotels
+        val hotelsConfig = CollectionConfiguration(hotels)
+
+        // Sync the bookings, but do not push drafts
+        val bookingsConfig = CollectionConfiguration(bookings)
+            .setPushFilter { document, _ -> document.getString("status") != "draft" }
+
+        val config = ReplicatorConfigurationFactory.newConfig(
+            collections = setOf(hotelsConfig, bookingsConfig),
+            target = targetEndpoint
+        )
+        // end::configure-collections[]
     }
 
     fun p2pReplicatorStatusExample(repl: Replicator) {

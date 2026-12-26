@@ -37,8 +37,8 @@ Subsequent sections provide additional details and examples for the main configu
 [#replication-concepts]
 == Replication Concepts
 
-Couchbase Lite allows for one database for each application running on the mobile device.
-This database can contain one or more scopes.
+An application can use one or more Couchbase Lite databases.
+Each database can contain one or more scopes.
 Each scope can contain one or more collections.
 
 To learn about Scopes and Collections, see xref:csharp:database.adoc[]
@@ -129,6 +129,8 @@ image:ROOT:cbl-replication-scopes-collections-4.png["Syncing scope with user-def
 
 You should configure and initialize a replicator for each Couchbase Lite database instance you want to sync.
 <<ex-simple-repl>> shows the configuration and initialization process.
+The example uses collections that already exist in the database.
+To create collections and configure them for a replicator, see <<lbl-cfg-collections>>.
 
 NOTE: You need Couchbase Lite 3.1+ and Sync Gateway 3.1+ to use `custom` Scopes and Collections. +
 If you’re using Capella App Services or Sync Gateway releases that are older than version 3.1, you won’t be able to access `custom` Scopes and Collections.
@@ -141,89 +143,28 @@ Click the *GitHub* tab in the code examples for further details.
 .Replication configuration and initialization
 [#ex-simple-repl]
 ====
-// include ::csharp:example$code_snippets/Program.cs[tags="p2p-act-rep-func", indent=0]
-// Show Main Snippet
 [source, C#]
 ----
-// . . . preceding code. for example . . .
-private static ListenerToken _thisListenerToken;
-var Database thisDB;
-// . . . other code . . .
-// initialize the replicator configuration
-
-var thisUrl = new URLEndpoint("wss://listener.com:4984/otherDB"); <1>
-var config = new ReplicatorConfiguration(thisDB, thisUrl);
-
-
-// Set replicator type
-thisConfig.ReplicatorType = ReplicatorType.PushAndPull;
-
-// Set autopurge option
-// here we override its default
-thisConfig.EnableAutoPurge = false; <2>
-
-// Configure Sync Mode
-thisConfig.Continuous = true; // default value
-
-// Configure Server Security -- only accept self-signed certs
-thisConfig.AcceptOnlySelfSignedServerCertificate = true; <3>
-
-// Configure Client Security <4>
-// Configure basic auth using user credentials
-thisConfig.Authenticator = new BasicAuthenticator("Our Username", "Our Password");
-
-/* Optionally set a conflict resolver call back */ <5>
-// Use built-in resolver
-thisConfig.ConflictResolver = new LocalWinConflictResolver();  //
-
-// optionally use custom resolver
-thisConfig.ConflictResolver = new ConflictResolver(
-  (conflict) => {
-    /* define resolver function */
-  }
-); //
-
-// Initialize and start a replicator
-// Initialize replicator with configuration data
-var thisReplicator = new Replicator(thisConfig); <6>
-
-//Optionally add a change listener <7>
-_thisListenerToken =
-  thisReplicator.AddChangeListener((sender, args) =>
-    {
-      if (args.Status.Activity == ReplicatorActivityLevel.Stopped) {
-          Console.WriteLine("Replication stopped");
-      }
-    });
-
-// Start replicator
-thisReplicator.Start(); <8>
+include::csharp:example$code_snippets/Program.cs[tags="p2p-act-rep-func", indent=0]
 ----
 ====
 
 
 *Notes on Example*
 
-<.> get endpoint for target DB
-<.> Use the https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-net}{empty}/couchbase-lite-net/api/Couchbase.Lite.Sync.ReplicatorConfiguration.html[ReplicatorConfiguration] class's constructor -- https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-net}{empty}/couchbase-lite-net/api/Couchbase.Lite.Sync.ReplicatorConfiguration.html#Couchbase_Lite_Sync_ReplicatorConfiguration__ctor_Couchbase_Lite_Database_Couchbase_Lite_Sync_IEndpoint[ReplicatorConfiguration(Database database, IEndpoint target)] -- to initialize the replicator configuration with the local database -- see also: <<lbl-cfg-tgt>>
-<.> The default is to auto-purge documents that this user no longer has access to -- see: <<anchor-auto-purge-on-revoke>>.
-Here we over-ride this behavior by setting its flag false.
-
-<.> Configure how the client will authenticate the server.
-Here we say connect only to servers presenting a self-signed certificate.
-By default, clients accept only servers presenting certificates that can be verified using the OS bundled Root CA Certificates -- see: <<lbl-svr-auth>>.
-<.> Configure the client-authentication credentials (if required).
-These are the credential the client will present to pass:q,a[sync{nbsp}gateway] if requested to do so. +
-Here we configure to provide _Basic Authentication_ credentials.
-Other options are available -- see: <<lbl-client-auth>>.
-
-<.> Configure how the replication should handle conflict resolution -- see: xref:csharp:conflict.adoc[] topic for mor on conflict resolution.
-
-<.> Initialize the replicator using your configuration -- see: <<lbl-init-repl>>.
-
-<.> Optionally, register an observer, which will notify you of changes to the replication status -- see: <<lbl-repl-mon>>
-
-<.> Start the replicator  -- see: <<lbl-repl-start>>.
+<.> Optionally, set your own conflict resolver on the configuration of the collection.
+See xref:csharp:conflict.adoc[].
+<.> Accept servers that present a self-signed certificate, and no others.
+See <<lbl-svr-auth>>.
+<.> Set the credentials to send to the server.
+This example uses Basic authentication.
+See <<lbl-client-auth>>.
+<.> Create the replicator from the configuration.
+See <<lbl-init-repl>>.
+<.> Optionally, add a listener for changes to the replication status.
+See <<lbl-repl-mon>>.
+<.> Start the replicator.
+See <<lbl-repl-start>>.
 
 
 [#lbl-cfg-repl]
@@ -234,6 +175,7 @@ In this section::
 +
 --
 <<lbl-cfg-tgt>>
+|  <<lbl-cfg-collections>>
 |  <<lbl-cfg-sync>>
 |  <<lbl-cfg-keep-alive>>
 |  <<lbl-user-auth>>
@@ -244,6 +186,7 @@ In this section::
 |  <<lbl-repl-ckpt>>
 |  <<lbl-repl-fltrs>>
 |  <<lbl-repl-chan>>
+|  <<multiple-users>>
 |  <<anchor-auto-purge-on-revoke>>
 |  <<lbl-repl-delta>>
 --
@@ -256,7 +199,7 @@ Initialize and define the replication configuration with local and remote databa
 
 The constructor provides:
 
-* the name of the local database to be sync'd
+* the collections to sync, each with its configuration
 * the server's URL (including the port number and the name of the remote database to sync with)
 +
 --
@@ -270,15 +213,9 @@ The URL scheme for web socket URLs uses `ws:` (non-TLS) or `wss:` (SSL/TLS) pref
 ====
 
 
-// Show Main Snippet
-// include ::csharp:example$code_snippets/Program.cs[tags="sgw-act-rep-initialize", indent=0]
 [source, C#]
 ----
-// initialize the replicator configuration
-
-var url = new URLEndpoint(new Uri("wss://10.0.2.2:4984/anotherDB")); // <.>
-var replConfig = new ReplicatorConfiguration(url);
-// Add collections to the config now
+include::csharp:example$code_snippets/Program.cs[tags="sgw-act-rep-initialize", indent=0]
 ----
 
 
@@ -291,6 +228,55 @@ var replConfig = new ReplicatorConfiguration(url);
 <.> Note use of the scheme prefix (`wss://`
 to ensure TLS encryption -- strongly recommended in production -- or `ws://`)
 // END -- inclusion -- common-sgw-replication-cfg-tgt.adoc
+
+
+[#lbl-cfg-collections]
+=== Configure Collections
+
+A replicator syncs the collections in its configuration.
+Create a `CollectionConfiguration` for each collection, and pass them to the `ReplicatorConfiguration` constructor.
+All the collections must belong to the same database instance.
+
+.Configure collections for a replicator
+====
+[source, C#]
+----
+include::csharp:example$code_snippets/Program.cs[tags="configure-collections", indent=0]
+----
+====
+
+Set these options on the configuration of each collection:
+
+[#tbl-collection-options, cols="1,3", options="header"]
+|===
+|Option |Use It To
+
+|`Channels`
+|Pull from these Sync Gateway channels.
+See <<lbl-repl-chan>>.
+
+|`DocumentIDs`
+|Sync these documents and no others.
+
+|`PushFilter`
+|Choose which documents to push.
+See <<push-filter>>.
+
+|`PullFilter`
+|Choose which documents to keep from a pull.
+See <<pull-filter>>.
+
+|`ConflictResolver`
+|Resolve conflicts with your own code.
+See xref:csharp:conflict.adoc[].
+|===
+
+If every collection uses the default options, create the configurations with `CollectionConfiguration.FromCollections(hotels, bookings)`.
+
+To see which collections a configuration has, read its `Collections` property.
+To change the collections that sync, create a replicator with a new configuration.
+
+To learn how to create collections, see xref:csharp:scopes-collections-manage.adoc[].
 
 
 [#lbl-network-interface]
@@ -350,6 +336,7 @@ Couchbase Lite for C#.Net's replication retry logic assures a resilient connecti
 The replicator minimizes the chance and impact of dropped connections by maintaining a heartbeat; essentially pinging the Sync Gateway at a configurable interval to ensure the connection remains alive.
 
 In the event it detects a transient error, the replicator will attempt to reconnect, stopping only when the connection is re-established, or the number of retries exceeds the retry limit (9 times for a single-shot replication and unlimited for a continuous replication).
+For the list of transient errors, see <<lbl-nwk-errs,Error Handling>>.
 
 On each retry the interval between attempts is increased exponentially (exponential backoff) up to the maximum wait time limit (5 minutes).
 
@@ -447,7 +434,7 @@ When necessary you can adjust any or all of those configurable values -- see: <<
 By default, Sync Gateway does not enable user authorization.
 This makes it easier to get up and running with synchronization.
 
-You can enable authorization in the pass:q,a[sync{nbsp}gateway] configuration file, as shown in <<example-enable-authorization>>.
+You can enable authorization in the pass:q,a[Sync{nbsp}Gateway] configuration file, as shown in <<example-enable-authorization>>.
 
 .Enable Authorization
 [#example-enable-authorization]
@@ -556,7 +543,7 @@ This all assumes that you have configured the Sync Gateway to provide the approp
 [#lbl-client-auth]
 === Client Authentication
 
-There are two ways to authenticate from a Couchbase Lite client: <<basic-authentication>> or <<session-authentication>>.
+To authenticate from a Couchbase Lite client, use <<basic-authentication>>, <<session-authentication>>, or <<bearer-token-authentication>>.
 
 [#basic-authentication]
 ==== Basic Authentication
@@ -622,6 +609,33 @@ config.Authenticator = new SessionAuthenticator("904ac010862f37c8dd99015a33ab5a3
 var replicator = new Replicator(config);
 replicator.Start();
 ----
+====
+
+[#bearer-token-authentication]
+==== Bearer Token Authentication
+
+If your app gets an ID token through the OpenID Connect implicit flow, you can pass the token to Sync Gateway as a bearer token.
+Before you start, configure the OpenID Connect provider in Sync Gateway, as shown in xref:sync-gateway:security:authentication-users.adoc#implicit-flow[Implicit Flow].
+
+To authenticate with the token, set an `Authorization` header with the value `Bearer <token>` in the headers of the replicator configuration.
+Leave the authenticator unset, so that the bearer token is the credential the replicator sends.
+
+When the token expires, get a new token from the provider and create a new replicator with it.
+
+To use a session instead, send a `+POST /{db}/_session+` request to the Public REST API with the same `Authorization` header.
+Then use the session ID from the response cookie, as described in <<session-authentication>>.
+
+<<ex-bearer-token>> shows how to start a one-shot replication with the ID token `idToken`.
+
+.Bearer Token Authentication
+[#ex-bearer-token]
+====
+
+[source, C#]
+----
+include::csharp:example$code_snippets/Program.cs[tags="bearer-token-authentication", indent=0]
+----
+
 ====
 
 [#lbl-repl-hdrs]
@@ -769,6 +783,21 @@ to specify which data to pull for each user.
 
 Optionally, it's also possible to specify a string array of channel names on Couchbase Lite's replicator configuration object.
 In this case, the replication from Sync Gateway will only pull documents tagged with those channels.
+
+[#multiple-users]
+=== Multiple Users on One Device
+
+If more than one user signs in to your app on the same device, create a separate local database for each user.
+Sharing one local database between Sync Gateway users is not a supported configuration.
+
+A checkpoint belongs to the local database and the replication settings, and is the same for every user.
+If a different user replicates with the same database:
+
+* The replicator continues from the previous user's checkpoint, so it can miss documents that the new user has access to.
+* Documents pulled for the previous user stay in the database, where the new user can read and change them.
+* Changes that the previous user has not pushed are pushed as the new user.
+* Sync Gateway uses the access history of the user who's replicating to decide which documents to remove.
+Documents that the previous user has lost access to can stay in the database, and documents that the previous user still needs can be purged.
 
 [#anchor-auto-purge-on-revoke]
 === Auto-purge on Channel Access Revocation
@@ -1400,19 +1429,50 @@ _Replicator_ will stop permanently, whether `setContinuous`  is _true_ or _false
 
 The following error codes are considered temporary by the Couchbase Lite replicator and thus will trigger a connection retry.
 
-* `408`: Request Timeout
+.Errors that trigger a retry
+[#tbl-retry-errors,cols="2,3",options="header"]
+|===
+|Code |Meaning
 
-* `429`: Too Many Requests
+|`10408`
+|Request timeout
 
-* `500`: Internal Server Error
+|`10429`
+|Too many requests
 
-* `502`: Bad Gateway
+|`10502`
+|Bad gateway
 
-* `503`: Service Unavailable
+|`10503`
+|Service unavailable
 
-* `504`: Gateway Timeout
+|`10504`
+|Gateway timeout
 
-* `1001`: DNS resolution error
+|`11006`
+|The connection closed without a WebSocket close message
+
+|`14001`
+|The other peer closed the connection because of a temporary error
+
+|`5003`
+|Connection timed out
+
+|`5016`
+|Network reset
+
+|`5017`
+|Connection aborted
+
+|`5018`
+|Connection reset
+
+|`5019`
+|Connection refused
+|===
+
+A continuous replicator also retries after an error that a change of network can fix, such as an unknown hostname (`5002`).
+A one-shot replicator stops.
 
 
 [#load-balancers]
@@ -1494,6 +1554,8 @@ For more on pinning certificates see the blog entry: https://blog.couchbase.com/
 
 [#lbl-trouble]
 == Troubleshooting
+
+To find out why data did not sync, start with xref:csharp:troubleshooting-replication.adoc[Troubleshooting Replication].
 
 
 [#logs]

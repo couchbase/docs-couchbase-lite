@@ -24,6 +24,7 @@ import com.couchbase.lite.BasicAuthenticator
 import com.couchbase.lite.Blob
 import com.couchbase.lite.Collection
 import com.couchbase.lite.CollectionConfiguration
+import com.couchbase.lite.ConcurrencyControl
 import com.couchbase.lite.CouchbaseLite
 import com.couchbase.lite.DataSource
 import com.couchbase.lite.Database
@@ -258,6 +259,31 @@ class BasicExamples(private val context: Context) {
             collection.save(it)
         }
         // end::update-document[]
+    }
+
+    // ### Delete and purge
+    fun deleteDocumentExample(collection: Collection) {
+        // tag::delete-document[]
+        collection.getDocument("task-001")?.let {
+            collection.delete(it)
+        }
+        // end::delete-document[]
+    }
+
+    fun deleteDocumentFailOnConflictExample(collection: Collection) {
+        // tag::delete-document-concurrency[]
+        collection.getDocument("task-001")?.let {
+            if (!collection.delete(it, ConcurrencyControl.FAIL_ON_CONFLICT)) {
+                println("The document changed after it was read.")
+            }
+        }
+        // end::delete-document-concurrency[]
+    }
+
+    fun purgeDocumentExample(collection: Collection) {
+        // tag::purge-document[]
+        collection.purge("task-001")
+        // end::purge-document[]
     }
 
     // ### Typed Accessors
