@@ -948,10 +948,10 @@
 
     // tag::fts-index[]
     // Insert documents
-    NSArray *overviews = @[@"buy groceries", @"play chess", @"book travels", @"buy museum tickets"];
+    NSArray *overviews = @[@"Handy for the nice beaches in Southport", @"Close to Turnpike.", @"By Michigan football's Big House"];
     for (NSString *overview in overviews) {
         CBLMutableDocument *doc = [[CBLMutableDocument alloc] init];
-        [doc setString:@"task" forKey:@"type"];
+        [doc setString:@"hotel" forKey:@"type"];
         [doc setString:overview forKey:@"overview"];
         [self.collection saveDocument:doc error:&error];
     }
@@ -970,18 +970,18 @@
     NSError *error;
     // tag::fts-index_Querybuilder[]
     // Insert documents
-    NSArray *tasks = @[@"buy groceries", @"play chess", @"book travels", @"buy museum tickets"];
-    for (NSString *task in tasks) {
+    NSArray *overviews = @[@"Handy for the nice beaches in Southport", @"Close to Turnpike.", @"By Michigan football's Big House"];
+    for (NSString *overview in overviews) {
         CBLMutableDocument *doc = [[CBLMutableDocument alloc] init];
-        [doc setString:@"task" forKey:@"type"];
-        [doc setString:task forKey:@"name"];
+        [doc setString:@"hotel" forKey:@"type"];
+        [doc setString:overview forKey:@"overview"];
         [self.collection saveDocument:doc error:&error];
     }
 
     // Create index with IndexBuilder
-    CBLFullTextIndex *index = [CBLIndexBuilder fullTextIndexWithItems:@[[CBLFullTextIndexItem property:@"name"]]];
+    CBLFullTextIndex *index = [CBLIndexBuilder fullTextIndexWithItems:@[[CBLFullTextIndexItem property:@"overview"]]];
     index.ignoreAccents = NO;
-    [self.collection createIndex:index name:@"nameFTSIndex" error:&error];
+    [self.collection createIndex:index name:@"overviewFTSIndex" error:&error];
     // end::fts-index_Querybuilder[]
 }
 
@@ -1004,8 +1004,8 @@
 - (void) dontTestFullTextSearch_Querybuilder {
     NSError *error;
     // tag::fts-query_Querybuilder[]
-    id exp = [CBLQueryExpression fullTextIndex:@"nameFTSIndex"];
-    CBLQueryExpression *where = [CBLQueryFullTextFunction matchWithIndex:exp query:@"'buy'"];
+    id exp = [CBLQueryExpression fullTextIndex:@"overviewFTSIndex"];
+    CBLQueryExpression *where = [CBLQueryFullTextFunction matchWithIndex:exp query:@"'michigan'"];
 
     CBLQuery *query =
       [CBLQueryBuilder
