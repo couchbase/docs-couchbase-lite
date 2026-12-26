@@ -2110,6 +2110,42 @@ static void docs_act_replication_config_section_snippets()
             NULL); // <.>
 
 }
+
+static void docs_act_replication_bearer_token(CBLCollection* collection, const char* idToken)
+{
+    // tag::bearer-token-authentication[]
+    // NOTE: No error handling, for brevity (see getting started)
+    CBLError err = {};
+    CBLEndpoint* target =
+        CBLEndpoint_CreateWithURL(FLSTR("ws://localhost:4984/mydatabase"), &err);
+
+    CBLReplicationCollection collectionConfig = {};
+    collectionConfig.collection = collection;
+
+    CBLReplicatorConfiguration replConfig = {};
+    replConfig.collections = &collectionConfig;
+    replConfig.collectionCount = 1;
+    replConfig.endpoint = target;
+
+    // Build the header value: "Bearer " followed by the ID token
+    size_t size = strlen("Bearer ") + strlen(idToken) + 1;
+    char* bearer = (char*)malloc(size);
+    snprintf(bearer, size, "Bearer %s", idToken);
+
+    FLMutableDict headers = FLMutableDict_New();
+    FLMutableDict_SetString(headers, FLSTR("Authorization"), FLStr(bearer));
+    replConfig.headers = headers;
+
+    CBLReplicator* replicator = CBLReplicator_Create(&replConfig, &err);
+
+    // The replicator has its own copy of the configuration
+    FLMutableDict_Release(headers);
+    free(bearer);
+    CBLEndpoint_Free(target);
+
+    CBLReplicator_Start(replicator, false);
+    // end::bearer-token-authentication[]
+}
 // END replication.html >> configure section
 
 // PAGE=Data Sync >> Initialize section

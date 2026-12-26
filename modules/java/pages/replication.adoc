@@ -469,7 +469,7 @@ This all assumes that you have configured the Sync Gateway to provide the approp
 [#lbl-client-auth]
 === Client Authentication
 
-There are two ways to authenticate from a Couchbase Lite client: xref:java:replication.adoc#basic-authentication[] or xref:java:replication.adoc#session-authentication[].
+To authenticate from a Couchbase Lite client, use xref:java:replication.adoc#basic-authentication[], xref:java:replication.adoc#session-authentication[], or xref:java:replication.adoc#bearer-token-authentication[].
 
 [#basic-authentication]
 ==== Basic Authentication
@@ -525,6 +525,33 @@ include::java:example$codesnippet_collection.java[tags="session-authentication",
 
 ====
 
+
+[#bearer-token-authentication]
+==== Bearer Token Authentication
+
+If your app gets an ID token through the OpenID Connect implicit flow, you can pass the token to Sync Gateway as a bearer token.
+Before you start, configure the OpenID Connect provider in Sync Gateway, as shown in xref:sync-gateway:security:authentication-users.adoc#implicit-flow[Implicit Flow].
+
+To authenticate with the token, set an `Authorization` header with the value `Bearer <token>` in the headers of the replicator configuration.
+Leave the authenticator unset, so that the bearer token is the credential the replicator sends.
+
+When the token expires, get a new token from the provider and create a new replicator with it.
+
+To use a session instead, send a `+POST /{db}/_session+` request to the Public REST API with the same `Authorization` header.
+Then use the session ID from the response cookie, as described in xref:java:replication.adoc#session-authentication[].
+
+xref:java:replication.adoc#ex-bearer-token[] shows how to start a one-shot replication with the ID token `idToken`.
+
+.Bearer Token Authentication
+[#ex-bearer-token]
+====
+
+[source, Java]
+----
+include::java:example$codesnippet_collection.java[tags="bearer-token-authentication", indent=0]
+----
+
+====
 
 [#lbl-repl-hdrs]
 === Custom{nbsp}Headers
