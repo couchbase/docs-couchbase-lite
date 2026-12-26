@@ -1638,10 +1638,10 @@ static void create_full_text_index() {
     CBLError err = {};
     CBLFullTextIndexConfiguration config = {};
     config.expressionLanguage = kCBLN1QLLanguage;
-    config.expressions = FLSTR("name");
+    config.expressions = FLSTR("overview");
     config.ignoreAccents = false;
 
-    CBLCollection_CreateFullTextIndex(collection, FLSTR("nameFTSIndex"), config, &err);
+    CBLCollection_CreateFullTextIndex(collection, FLSTR("overviewFTSIndex"), config, &err);
     // end::fts-index[]
 }
 
@@ -1651,7 +1651,7 @@ static void full_text_search() {
     // tag::fts-query[]
     CBLError err = {};
     CBLQuery* query = CBLDatabase_CreateQuery(database, kCBLN1QLLanguage,
-        FLSTR("SELECT meta().id FROM _ WHERE MATCH(nameFTSIndex, \"'buy'\")"),
+        FLSTR("SELECT meta().id FROM _ WHERE MATCH(overviewFTSIndex, 'Michigan')"),
         NULL, &err);
 
     CBLResultSet* results = CBLQuery_Execute(query, &err);
