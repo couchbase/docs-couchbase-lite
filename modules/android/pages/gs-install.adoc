@@ -49,7 +49,7 @@ Gradle downloads Couchbase{nbsp}Lite from this address when you build the projec
 `\https://mobile.maven.couchbase.com/maven2/dev/`
 .. If you want to use Vector Search, add the Couchbase Lite Vector Search dependency to your app-level `build.gradle.kts`, for architectures other than `x86_64`: `implementation("com.couchbase.lite:couchbase-lite-android-vector-search-arm64:{vs-major}.{vs-minor}.{vs-maintenance-android}{empty}")`
 ... For `x86_64` architectures: `implementation("com.couchbase.lite:couchbase-lite-android-vector-search-x86_64:{vs-major}.{vs-minor}.{vs-maintenance-android}{empty}")`
-.. You must then use `CouchbaseLite.enableVectorSearch()` to enable the vector search extension.
+.. You must then use `CouchbaseLite.enableVectorSearch()` to enable the vector search extension, after you call `CouchbaseLite.init(context)`.
 . Build the project and it will pull Couchbase Lite down.
 --
 
@@ -74,7 +74,7 @@ Gradle downloads Couchbase{nbsp}Lite from this address when you build the projec
 `\https://mobile.maven.couchbase.com/maven2/dev/`
 .. If you want to use Vector Search, add the Couchbase Lite Vector Search dependency for architectures other than `x86_64`: `com.couchbase.lite:couchbase-lite-android-vector-search-arm64:{vs-major}.{vs-minor}.{vs-maintenance-android}{empty}`
 ... For `x86_64` architectures: `com.couchbase.lite:couchbase-lite-android-vector-search-x86_64:{vs-major}.{vs-minor}.{vs-maintenance-android}{empty}`
-.. You must then use `CouchbaseLite.enableVectorSearch();` to enable the vector search extension.
+.. You must then use `CouchbaseLite.enableVectorSearch();` to enable the vector search extension, after you call `CouchbaseLite.init(context)`.
 . Build the project and it will pull Couchbase Lite down.
 --
 
@@ -223,7 +223,7 @@ dependencies {
 }
 ----
 
-. To activate the extension, add the following to your app code:
+. To activate the extension, add the following to your app code, after the call to `CouchbaseLite.init(context)`:
 +
 [source,kotlin]
 ----
@@ -371,7 +371,7 @@ dependencies {
 }
 ----
 +
-. To activate the extension, the snippet below is required:
+. To activate the extension, add the following to your app code, after the call to `CouchbaseLite.init(context)`:
 +
 [source,java, subs="attributes+"]
 ----
