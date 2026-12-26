@@ -1402,8 +1402,8 @@ namespace api_walkthrough
                 // end::register-model[]
 
                 // tag::predictive-query-value-index[]
-                var index = IndexBuilder.ValueIndex(ValueIndexItem.Property("label"));
-                collection.CreateIndex("value-index-image-classifier", index);
+                var config = new ValueIndexConfiguration("prediction(ImageClassifier, {\"photo\": photo}).label");
+                collection.CreateIndex("value-index-image-classifier", config);
                 // end::predictive-query-value-index[]
 
                 // tag::unregister-model[]
@@ -1431,21 +1431,18 @@ namespace api_walkthrough
         private static void DoPredictiveQuery()
         {
             using (var database = new Database("mydb")) {
-                var collection = database.GetDefaultCollection();
                 // tag::predictive-query[]
-                var input = Expression.Dictionary(new Dictionary<string, object>
-                {
-                    ["photo"] = Expression.Property("photo")
-                });
-                var prediction = Function.Prediction("ImageClassifier", input); // <1>
+                var sql = """
+                          SELECT META().id
+                          FROM _default.images
+                          WHERE prediction(ImageClassifier, {"photo": photo}).label = "car"
+                            AND prediction(ImageClassifier, {"photo": photo}).probability >= 0.8
+                          """;
+                using var query = database.CreateQuery(sql);
 
-                using var query = QueryBuilder.Select(SelectResult.All())
-                    .From(DataSource.Collection(collection))
-                    .Where(prediction.Property("label").EqualTo(Expression.String("car"))
-                        .And(prediction.Property("probability").GreaterThanOrEqualTo(Expression.Double(0.8))));
-
-                var result = query.Execute();
-                Console.WriteLine($"Number of rows: {result.Count()}");
+                foreach (var result in query.Execute()) {
+                    Console.WriteLine($"document id: {result.GetString(0)}");
+                }
                 // end::predictive-query[]
             }
         }

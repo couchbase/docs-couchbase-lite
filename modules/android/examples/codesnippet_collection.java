@@ -871,7 +871,6 @@ public class Examples {
 
 
 @SuppressWarnings({"unused", "ConstantConditions"})
-// tag::predictive-model[]
 class ImageClassifierModel implements PredictiveModel {
     @Override
     public Dictionary predict(@NonNull Dictionary input) {
@@ -910,7 +909,6 @@ class TensorFlowModel {
         return null;
     }
 }
-// end::predictive-model[]
 
 @SuppressWarnings("unused")
 // tag::local-win-conflict-resolver[]
@@ -1865,21 +1863,17 @@ import com.couchbase.codesnippets.utils.Logger;
 import com.couchbase.lite.Blob;
 import com.couchbase.lite.Collection;
 import com.couchbase.lite.CouchbaseLiteException;
-import com.couchbase.lite.DataSource;
 import com.couchbase.lite.Database;
 import com.couchbase.lite.Dictionary;
 import com.couchbase.lite.Expression;
-import com.couchbase.lite.Function;
 import com.couchbase.lite.IndexBuilder;
 import com.couchbase.lite.MutableDictionary;
-import com.couchbase.lite.PredictionFunction;
 import com.couchbase.lite.PredictiveIndex;
 import com.couchbase.lite.PredictiveModel;
 import com.couchbase.lite.Query;
-import com.couchbase.lite.QueryBuilder;
+import com.couchbase.lite.Result;
 import com.couchbase.lite.ResultSet;
-import com.couchbase.lite.SelectResult;
-import com.couchbase.lite.ValueIndexItem;
+import com.couchbase.lite.ValueIndexConfiguration;
 
 
 @SuppressWarnings({"unused", "ConstantConditions"})
@@ -1917,7 +1911,7 @@ public class PredictiveQueryExamples {
         // tag::predictive-query-value-index[]
         collection.createIndex(
             "value-index-image-classifier",
-            IndexBuilder.valueIndex(ValueIndexItem.expression(Expression.property("label"))));
+            new ValueIndexConfiguration("prediction(ImageClassifier, {\"photo\": photo}).label"));
         // end::predictive-query-value-index[]
 
         // tag::unregister-model[]
@@ -1928,7 +1922,7 @@ public class PredictiveQueryExamples {
     public void predictiveIndexExamples(Collection collection) throws CouchbaseLiteException {
         // tag::predictive-query-predictive-index[]
         Map<String, Object> inputMap = new HashMap<>();
-        inputMap.put("numbers", Expression.property("photo"));
+        inputMap.put("photo", Expression.property("photo"));
         Expression input = Expression.map(inputMap);
 
         PredictiveIndex index = IndexBuilder.predictiveIndex("ImageClassifier", input, null);
@@ -1936,22 +1930,18 @@ public class PredictiveQueryExamples {
         // end::predictive-query-predictive-index[]
     }
 
-    public void predictiveQueryExamples(Collection collection) throws CouchbaseLiteException {
+    public void predictiveQueryExamples(Database database) throws CouchbaseLiteException {
         // tag::predictive-query[]
-        Map<String, Object> inputProperties = new HashMap<>();
-        inputProperties.put("photo", Expression.property("photo"));
-        Expression input = Expression.map(inputProperties);
-        PredictionFunction prediction = Function.prediction("ImageClassifier", input); // <1>
+        Query query = database.createQuery(
+            "SELECT META().id"
+                + " FROM _default.images"
+                + " WHERE prediction(ImageClassifier, {\"photo\": photo}).label = \"car\""
+                + " AND prediction(ImageClassifier, {\"photo\": photo}).probability >= 0.8");
 
-        Query query = QueryBuilder
-            .select(SelectResult.all())
-            .from(DataSource.collection(collection))
-            .where(Expression.property("label").equalTo(Expression.string("car"))
-                .and(prediction.propertyPath("probability").greaterThanOrEqualTo(Expression.doubleValue(0.8))));
-
-        // Run the query.
-        try (ResultSet result = query.execute()) {
-            Logger.log("Number of rows: " + result.allResults().size());
+        try (ResultSet results = query.execute()) {
+            for (Result result: results) {
+                Logger.log("document id: " + result.getString(0));
+            }
         }
         // end::predictive-query[]
     }
