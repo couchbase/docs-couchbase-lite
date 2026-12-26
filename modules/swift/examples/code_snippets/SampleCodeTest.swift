@@ -252,6 +252,31 @@ class SampleCodeTest {
         // end::update-document[]
     }
 
+    func dontTestDeleteDocument() throws {
+        // tag::delete-document[]
+        if let document = try collection.document(id: "task-001") {
+            try collection.delete(document: document)
+        }
+        // end::delete-document[]
+    }
+
+    func dontTestDeleteDocumentFailOnConflict() throws {
+        // tag::delete-document-concurrency[]
+        if let document = try collection.document(id: "task-001") {
+            let deleted = try collection.delete(document: document, concurrencyControl: .failOnConflict)
+            if !deleted {
+                print("The document changed after it was read.")
+            }
+        }
+        // end::delete-document-concurrency[]
+    }
+
+    func dontTestPurgeDocument() throws {
+        // tag::purge-document[]
+        try collection.purge(id: "task-001")
+        // end::purge-document[]
+    }
+
     func dontTestDateGetter() throws {
         // tag::date-getter[]
         let mutableDoc = MutableDocument(id: "xyz")
