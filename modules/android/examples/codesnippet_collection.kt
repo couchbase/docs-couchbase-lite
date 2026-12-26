@@ -1807,18 +1807,13 @@ package com.couchbase.codesnippets
 
 import com.couchbase.codesnippets.util.log
 import com.couchbase.lite.Collection
-import com.couchbase.lite.DataSource
 import com.couchbase.lite.Database
 import com.couchbase.lite.Dictionary
 import com.couchbase.lite.Expression
-import com.couchbase.lite.Function
 import com.couchbase.lite.IndexBuilder
 import com.couchbase.lite.MutableDictionary
-import com.couchbase.lite.PredictionFunction
 import com.couchbase.lite.PredictiveModel
-import com.couchbase.lite.QueryBuilder
-import com.couchbase.lite.SelectResult
-import com.couchbase.lite.ValueIndexItem
+import com.couchbase.lite.ValueIndexConfiguration
 
 
 private const val TAG = "PREDICT"
@@ -1849,7 +1844,7 @@ fun predictiveModelExamples(collection: Collection) {
     // tag::predictive-query-value-index[]
     collection.createIndex(
         "value-index-image-classifier",
-        IndexBuilder.valueIndex(ValueIndexItem.expression(Expression.property("label")))
+        ValueIndexConfiguration("prediction(ImageClassifier, {\"photo\": photo}).label")
     )
     // end::predictive-query-value-index[]
 
@@ -1862,7 +1857,7 @@ fun predictiveModelExamples(collection: Collection) {
 fun predictiveIndexExamples(collection: Collection) {
 
     // tag::predictive-query-predictive-index[]
-    val inputMap: Map<String, Any?> = mutableMapOf("numbers" to Expression.property("photo"))
+    val inputMap: Map<String, Any?> = mutableMapOf("photo" to Expression.property("photo"))
     collection.createIndex(
         "predictive-index-image-classifier",
         IndexBuilder.predictiveIndex("ImageClassifier", Expression.map(inputMap), null)
@@ -1871,28 +1866,22 @@ fun predictiveIndexExamples(collection: Collection) {
 }
 
 
-fun predictiveQueryExamples(collection: Collection) {
+fun predictiveQueryExamples(database: Database) {
 
     // tag::predictive-query[]
-    val inputMap: Map<String, Any?> = mutableMapOf("photo" to Expression.property("photo"))
-    val prediction: PredictionFunction = Function.prediction(
-        ImageClassifierModel.NAME,
-        Expression.map(inputMap) // <1>
+    val query = database.createQuery(
+        """
+        SELECT META().id
+        FROM _default.images
+        WHERE prediction(ImageClassifier, {"photo": photo}).label = "car"
+          AND prediction(ImageClassifier, {"photo": photo}).probability >= 0.8
+        """.trimIndent()
     )
 
-    val query = QueryBuilder
-        .select(SelectResult.all())
-        .from(DataSource.collection(collection))
-        .where(
-            prediction.propertyPath("label").equalTo(Expression.string("car"))
-                .and(
-                    prediction.propertyPath("probability")
-                        .greaterThanOrEqualTo(Expression.doubleValue(0.8))
-                )
-        )
-
-    query.execute().use {
-        log("Number of rows: ${it.allResults().size}")
+    query.execute().use { results ->
+        results.forEach {
+            log("document id: ${it.getString(0)}")
+        }
     }
     // end::predictive-query[]
 }
