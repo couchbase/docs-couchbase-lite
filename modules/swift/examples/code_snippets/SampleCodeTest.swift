@@ -944,11 +944,9 @@ class SampleCodeTest {
         // end::register-model[]
 
         // tag::predictive-query-value-index[]
-        let input = Expression.dictionary(["photo": Expression.property("photo")])
-        let prediction = Function.prediction(model: "ImageClassifier", input: input)
-
-        let index = IndexBuilder.valueIndex(items: ValueIndexItem.expression(prediction.property("label")))
-        try self.collection.createIndex(index, name: "value-index-image-classifier")
+        let expression = "prediction(ImageClassifier, {\"photo\": photo}).label"
+        let config = ValueIndexConfiguration([expression])
+        try self.collection.createIndex(withName: "value-index-image-classifier", config: config)
         // end::predictive-query-value-index[]
 
         // tag::unregister-model[]
@@ -967,26 +965,16 @@ class SampleCodeTest {
 
     func dontTestPredictiveQuery() throws {
         // tag::predictive-query[]
-        let input = Expression.dictionary(["photo": Expression.property("photo")])
-        let prediction = Function.prediction(model: "ImageClassifier", input: input) // <1>
+        let sql = """
+            SELECT META().id
+            FROM _default.images
+            WHERE prediction(ImageClassifier, {"photo": photo}).label = "car"
+              AND prediction(ImageClassifier, {"photo": photo}).probability >= 0.8
+            """
+        let query = try self.database.createQuery(sql)
 
-        let query = QueryBuilder
-            .select(SelectResult.all())
-            .from(DataSource.collection(self.collection))
-            .where(
-                prediction.property("label").equalTo(Expression.string("car"))
-                    .and(
-                        prediction.property("probablity")
-                            .greaterThanOrEqualTo(Expression.double(0.8))
-                    )
-            )
-
-        // Run the query.
-        do {
-            let result = try query.execute()
-            print("Number of rows :: \(result.allResults().count)")
-        } catch {
-            fatalError("Error running the query")
+        for result in try query.execute() {
+            print("document id \(result.string(at: 0)!)")
         }
         // end::predictive-query[]
     }
