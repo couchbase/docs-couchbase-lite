@@ -1232,7 +1232,7 @@ include::java:example$codesnippet_collection.java[tags="replication-error-handli
 ====
 
 
-*For permanent network errors* (for example, `404` not found, or `401` unauthorized):
+*For permanent network errors* (for example, `10404` not found, `10401` unauthorized, or `10500` internal server error):
 _Replicator_ will stop permanently, whether `setContinuous`  is _true_ or _false_. Of course, it sets its status to `STOPPED`
 
 *For recoverable or temporary errors:* _Replicator_ sets its status to `OFFLINE`, then:
@@ -1387,16 +1387,15 @@ CouchbaseLite Replicator ERROR: {Repl#2} Got LiteCore error: WebSocket error 100
 ----
 ====
 
-If Sync Gateway is configured with a self signed certificate, and your app points to a `wss` scheme but the replicator configuration isn't' using the certificate you will encounter an error with status code `5011` -- see: <<ex-5011>>
+If Sync Gateway uses a self-signed certificate, and the replicator configuration does not pin or accept it, a `wss` connection stops with error `5008`.
+See <<ex-5008>>, and xref:java:troubleshooting-replication.adoc#tls-errors[TLS and Certificate Errors].
 
-[#ex-5011]
-.Certificate Mismatch or Not Found
-
-[#ex-5011]
+[#ex-5008]
+.Certificate Not Trusted
 ====
 [source,text]
 ----
-CouchbaseLite Replicator ERROR: {Repl#2} Got LiteCore error: Network error 11 "server TLS certificate is self-signed or has unknown root cert"
+javax.net.ssl.SSLHandshakeException: PKIX path building failed: unable to find valid certification path to requested target (CouchbaseLite, 5008)
 ----
 ====
 
