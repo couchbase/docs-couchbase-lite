@@ -242,6 +242,8 @@ For more information, see xref:android:replication.adoc#lbl-cfg-keep-alive[Retry
 
 * For error `5002`, check that the device has a network connection, and that it can resolve the server's hostname.
 A private hostname might need a VPN.
+* For error `101` in `CBLError.Domain.POSIX`, check that the device has a network connection.
+An offline device gives this error if the URL has an IP address, and `5002` if the URL has a hostname.
 * For a refused connection, check the port in the URL, and that the server is running.
 * For error `5003`, or `110` or `113` in `CBLError.Domain.POSIX`, check that each firewall between the device and the server allows the port.
 * Use the server's address in the URL.
@@ -561,6 +563,11 @@ One-shot: no.
 |The server is at its replication limit, or is not available.
 |Yes
 |<<replication-limit>>
+
+|`11001`
+|The server, or a proxy, closed the connection with a WebSocket close message.
+|No
+|<<load-balancer>>, then start the replicator again.
 
 |`11008`
 |The connection failed for another reason.
