@@ -77,13 +77,28 @@ JOIN orders o ON meta(u).id = o.user_id;
 FROM \`user` u
 NEST orders orders
 ON KEYS ARRAY s.order_id FOR s IN u.order_history END;
-| NEST/UNNEST not supported
+| NEST is not supported
 
 | LEFT OUTER NEST
 | SELECT * FROM user u +
 LEFT OUTER NEST orders orders +
 ON KEYS ARRAY s.order_id FOR s IN u.order_history END;
-| NEST/UNNEST not supported
+| NEST is not supported
+
+| UNNEST
+| SELECT r.airline, s.flight +
+FROM \`travel-sample`.inventory.route AS r +
+UNNEST r.schedule AS s +
+WHERE s.day = 1;
+
+Inner and left outer `UNNEST` are supported.
+| SELECT r.airline, s.flight +
+FROM inventory.route AS r +
+UNNEST r.schedule AS s +
+WHERE s.day = 1;
+
+Inner `UNNEST` of an array property is supported.
+See xref:swift:query-n1ql-mobile.adoc#lbl-unnest[Array UNNEST].
 
 | ARRAY
 | ARRAY i FOR i IN [1, 2] END
