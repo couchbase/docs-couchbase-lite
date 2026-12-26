@@ -118,6 +118,19 @@ hotel: {
 
 ----
 
+[#complete-example]
+=== Complete Example
+
+This program creates a hotel document, saves it, reads it back, and prints it as JSON.
+To run it, xref:java:gs-install.adoc[add Couchbase Lite to your project], then save the code as `HotelExample.java`.
+
+[source, Java]
+----
+include::java:example$codesnippet_collection.java[tags="hotel-example", indent=0]
+----
+
+The following sections explain each step.
+
 [#ex-usage]
 === Open a Database
 
@@ -125,7 +138,7 @@ First open your database.
 If the database does not already exist, Couchbase Lite will create it for you.
 
 Couchbase documents are assigned to a xref:java:database.adoc#database-concepts[Collection].
-All the CRUD examples in this document operate on a `collection` object (here, the Default Collection).
+All the CRUD examples in this document operate on a `collection` object (here, `myCollection`, which the example creates).
 
 
 [source, Java]
@@ -228,6 +241,10 @@ include::java:example$codesnippet_collection.java[tags="datatype_usage_closedb",
 
 [#working-with-data]
 == Working with Data
+
+The examples in the rest of this page use the `database` and `collection` from the xref:java:document.adoc#complete-example[Complete Example].
+To run an example, put it in place of the steps between opening the collection and closing the database, and import the classes it uses.
+Document IDs such as `doc1` stand for documents in your own collection.
 
 
 [#checking-a-documents-properties]

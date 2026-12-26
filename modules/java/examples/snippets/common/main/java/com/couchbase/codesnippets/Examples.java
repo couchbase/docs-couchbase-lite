@@ -18,7 +18,6 @@ import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
-import com.couchbase.codesnippets.utils.Logger;
 import com.couchbase.codesnippets.utils.Utils;
 import com.couchbase.lite.Blob;
 import com.couchbase.lite.Collection;
@@ -220,9 +219,8 @@ public class Examples {
     }
 
     public void typedAccessorsExample() {
-        MutableDocument newTask = new MutableDocument();
-
         // tag::date-getter[]
+        MutableDocument newTask = new MutableDocument();
         newTask.setValue("createdAt", new Date());
         Date date = newTask.getDate("createdAt");
         // end::date-getter[]
@@ -269,11 +267,11 @@ public class Examples {
                 try {
                     Document doc = collection.getDocument(docId);
                     if (doc != null) {
-                        Logger.log("Status: " + doc.getString("verified_account"));
+                        System.out.println("Status: " + doc.getString("verified_account"));
                     }
                 }
                 catch (CouchbaseLiteException e) {
-                    Logger.log("Failed getting doc : " + docId);
+                    System.out.println("Failed getting doc : " + docId);
                 }
             });
         // end::document-listener[]
