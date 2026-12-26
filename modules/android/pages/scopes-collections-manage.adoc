@@ -150,6 +150,16 @@ include::android:example$codesnippet_collection.java[tags="scopes-manage-index-c
 [#drop-a-collection]
 == Drop a Collection
 
+When you drop a collection, Couchbase Lite permanently deletes the collection and all its documents from the local database.
+You can drop any collection except the default collection.
+
+Before you drop a collection:
+
+* Remove the listeners of any live queries that use the collection.
+* Stop any replicator that includes the collection.
+To continue to replicate your other collections, create a replicator without it.
+* If you plan to create a collection with the same name later, delete the collection's indexes.
+
 .Drop a Collection
 
 
@@ -185,8 +195,19 @@ include::android:example$codesnippet_collection.java[tags="scopes-manage-drop-co
 ====
 
 
-NOTE: There is no need to drop a user-defined scope.
-User-defined scopes are dropped when the collections associated with them contain no documents.
+After you drop a collection:
+
+* *Documents:* The documents are deleted, including any changes that you have not replicated.
+* *Blobs:* The blob files stay on the device until you compact the database.
+Compacting deletes the blobs that no remaining document uses.
+See xref:android:database.adoc#lbl-db-util[Database Maintenance].
+* *Collection objects:* Any `Collection` objects that you have for the collection are no longer valid, and their change listeners receive no more events.
+* *Synced data:* The drop is not replicated, so the collection and its documents stay on Sync Gateway.
+If you create the collection again and want to pull all its documents, reset the replicator's checkpoint.
+See xref:android:replication.adoc#lbl-repl-ckpt[Checkpoint Starts].
+
+NOTE: You do not need to drop a user-defined scope.
+Couchbase Lite drops it when you drop its last collection.
 
 [#list-scopes-and-collections]
 == List Scopes and Collections
@@ -225,4 +246,45 @@ include::android:example$codesnippet_collection.java[tags="scopes-manage-list", 
 
 ====
 
+[#listen-for-collection-changes]
+== Listen for Collection Changes
 
+You can register a listener that Couchbase Lite calls when documents in a collection change.
+The change event holds the collection and the IDs of the documents that changed.
+One event can hold several IDs, for example after a batch operation.
+
+The listener is also called when a document is deleted, purged, or expires.
+If you then get the document by its ID, no document is returned.
+
+.Listen for Collection Changes
+
+====
+[tabs]
+=====
+Kotlin::
++
+--
+[source, Kotlin]
+----
+include::android:example$codesnippet_collection.kt[tags="scopes-manage-change-listener", indent=0]
+----
+--
+
+Java::
++
+--
+[source, Java]
+----
+include::android:example$codesnippet_collection.java[tags="scopes-manage-change-listener", indent=0]
+----
+--
+=====
+====
+
+The listener runs on the main thread, or on the executor that you pass when you add it.
+Keep the collection object for as long as you want to receive changes.
+
+To stop listening, remove the listener with the token that you received when you added it.
+
+To listen for changes to one document, see xref:android:document.adoc#document-change-events[Document change events].
+To receive the changes as a Kotlin Flow, see xref:android:document.adoc#using-kotlin-flows-and-livedata[Using Kotlin Flows and LiveData].

@@ -211,6 +211,9 @@ This will auto-generate the document id.
 include::c:example$code_snippets/main.cpp[tags="datatype_usage_persist", indent=0]
 ----
 
+If the document can change after you read it, set a concurrency control option when you save, as you can when you xref:c:document.adoc#control-conflicts-when-deleting[delete a document].
+See xref:c:conflict.adoc#conflicts-when-saving[Conflicts when Updating].
+
 
 [#close-the-database]
 === Close the Database
@@ -398,6 +401,126 @@ include::c:example$code_snippets/main.cpp[tags="update-document", indent=0]
 NOTE: Any user change to the value of reserved keys (`_id`, `_rev` or `_deleted`) will be detected when a document is saved and will result in an exception (Error Code 5 -- `CorruptRevisionData`) -- see also xref:c:document.adoc#lbl-doc-constraints[].
 
 
+[#delete-or-purge-a-document]
+== Delete or Purge a Document
+
+Delete a document to remove it everywhere it syncs.
+Purge a document to remove it from the local database and keep the other copies.
+
+
+[#delete-a-document]
+=== Delete a Document
+
+Read the document from the collection, then pass it to the `CBLCollection_DeleteDocument()` function.
+
+.Delete a document
+[#ex-delete-doc]
+====
+
+[source, c]
+----
+include::c:example$code_snippets/main.cpp[tags="delete-document", indent=0]
+----
+
+====
+
+Deleting a document replaces it with a tombstone, which is a revision that marks the document as deleted and has no content.
+
+* `CBLCollection_GetDocument()` returns `NULL` for the document, and queries leave it out.
+* The next push replication sends the deletion to Sync Gateway.
+Other devices that sync the document then delete their copy when they next pull.
+* The document's blobs stay on disk until you compact the database.
+See xref:c:blob.adoc#blob-deletion[Blob Deletion and Cleanup].
+
+
+[#control-conflicts-when-deleting]
+=== Control Conflicts When Deleting
+
+The document can change after your app reads it, for example when the replicator pulls an update.
+Set a concurrency control option to choose what happens to the newer change.
+
+[cols="2,3"]
+|===
+| Option | Result when the document changed after it was read
+
+| `kCBLConcurrencyControlLastWriteWins` (default)
+| The document is deleted, with the newer change.
+
+| `kCBLConcurrencyControlFailOnConflict`
+| The document is kept, and the function returns `false` with the error code `kCBLErrorConflict`.
+|===
+
+.Delete a document if it has not changed
+[#ex-delete-doc-concurrency]
+====
+
+[source, c]
+----
+include::c:example$code_snippets/main.cpp[tags="delete-document-concurrency", indent=0]
+----
+
+====
+
+For more information, see xref:c:conflict.adoc#conflicts-when-saving[Conflicts when Updating].
+
+
+[#purge-a-document]
+=== Purge a Document
+
+Purging removes the document from the local database, and leaves no tombstone.
+Pass the document ID to the `CBLCollection_PurgeDocumentByID()` function.
+
+.Purge a document
+[#ex-purge-doc]
+====
+
+[source, c]
+----
+include::c:example$code_snippets/main.cpp[tags="purge-document", indent=0]
+----
+
+====
+
+
+[#choose-between-delete-and-purge]
+=== Choose Between Delete and Purge
+
+[cols="2,3,3"]
+|===
+| | Delete | Purge
+
+| Use it to
+| Remove the document everywhere it syncs
+| Remove the document from this device and keep the other copies
+
+| Tombstone
+| Yes
+| No
+
+| Replicated
+| Yes
+| No
+
+| Changes not yet pushed
+| Replaced by the deletion, which is pushed
+| Lost
+
+| If the document is later updated on Sync Gateway
+| The update and the deletion are a conflict if the deletion is not pushed yet
+| A pull replication adds the document again
+
+| Concurrency control options
+| Yes
+| No
+
+| Blobs
+| On disk until the database is compacted
+| On disk until the database is compacted
+|===
+
+For how long Sync Gateway keeps a deletion, see xref:sync-gateway:manage:managing-tombstones.adoc[Tombstones].
+
+
 [#batch-operations]
 == Batch operations
 
@@ -454,7 +577,14 @@ include::c:example$code_snippets/main.cpp[tags="document-listener", indent=0]
 
 Document expiration allows users to set the expiration date for a document.
 When the document expires, it is purged from the database.
-The purge is not replicated to Sync Gateway.
+The expiration date applies to the local copy of the document.
+The expiration date and the purge are not replicated to Sync Gateway or to other devices.
+
+When a document expires:
+
+* Local changes that have not been pushed are purged with the document, and are not replicated.
+* Copies on Sync Gateway and on other devices stay.
+A pull replication can add the document to the local database again, with no expiration date, for example when the document is updated on Sync Gateway.
 
 .Set document expiration
 [#ex-set-doc-exp]
@@ -474,7 +604,7 @@ include::c:example$code_snippets/main.cpp[tags="document-expiration", indent=0]
 ====
 
 
-You can set expiration for a whole Collection
+Set the expiration date separately for each document.
 
 [#lbl-doc-constraints]
 == Document Constraints
