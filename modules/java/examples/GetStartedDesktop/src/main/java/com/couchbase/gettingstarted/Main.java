@@ -112,7 +112,7 @@ public class Main {
 
         // Listen to replicator change events.
         // Use `token.remove()` to stop the listener
-        ListenerToken token = replicator.addChangeListener(change -> {
+        ListenerToken token = repl.addChangeListener(change -> {
             System.out.println("Replicator state :: " + change.getStatus().getActivityLevel());
         });
 

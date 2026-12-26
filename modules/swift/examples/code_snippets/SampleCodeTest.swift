@@ -158,6 +158,31 @@ class SampleCodeTest {
         // end::update-document[]
     }
 
+    func dontTestDeleteDocument() throws {
+        // tag::delete-document[]
+        if let document = try collection.document(id: "task-001") {
+            try collection.delete(document: document)
+        }
+        // end::delete-document[]
+    }
+
+    func dontTestDeleteDocumentFailOnConflict() throws {
+        // tag::delete-document-concurrency[]
+        if let document = try collection.document(id: "task-001") {
+            let deleted = try collection.delete(document: document, concurrencyControl: .failOnConflict)
+            if !deleted {
+                print("The document changed after it was read.")
+            }
+        }
+        // end::delete-document-concurrency[]
+    }
+
+    func dontTestPurgeDocument() throws {
+        // tag::purge-document[]
+        try collection.purge(id: "task-001")
+        // end::purge-document[]
+    }
+
     func dontTestDateGetter() throws {
         // tag::date-getter[]
         let mutableDoc = MutableDocument(id: "xyz")
@@ -730,6 +755,13 @@ class SampleCodeTest {
         // end::fts-query_Querybuilder[]
     }
 
+    func dontTestCreateFullTextIndexLanguage() throws {
+        // tag::fts-index-language[]
+        let config = FullTextIndexConfiguration(["overview"], ignoreAccents: true, language: "en")
+        try collection.createIndex(withName: "overviewFTSIndex", config: config)
+        // end::fts-index-language[]
+    }
+
 
     // MARK: toJSON
 
@@ -947,6 +979,19 @@ class SampleCodeTest {
         config.addCollection(collection)
         config.headers = ["CustomHeaderName": "Value"]
         // end::replication-custom-header[]
+    }
+
+    func dontTestBearerTokenAuthentication(idToken: String) throws {
+        // tag::bearer-token-authentication[]
+        let url = URL(string: "ws://localhost:4984/mydatabase")!
+        let target = URLEndpoint(url: url)
+        var config = ReplicatorConfiguration(target: target)
+        config.addCollection(collection)
+        config.headers = ["Authorization": "Bearer \(idToken)"]
+
+        replicator = Replicator(config: config)
+        replicator.start()
+        // end::bearer-token-authentication[]
     }
 
     func dontTestReplicationChannels() throws {
@@ -1396,50 +1441,26 @@ class SampleCodeTest {
         guard let collection = try? self.database.defaultCollection() else {
             fatalError("For sample code snippet, collection should be present!")
         }
-        let query = QueryBuilder.select(SelectResult.all()).from(DataSource.collection(collection))
-        var hotels = [String:Hotel]()
         // tag::query-access-json[]
+        let query = QueryBuilder
+            .select(SelectResult.expression(Meta.id),
+                    SelectResult.property("name"),
+                    SelectResult.property("city"),
+                    SelectResult.property("type"))
+            .from(DataSource.collection(collection))
 
-        // In this example the Hotel class is defined using Codable
-        //
-        // class Hotel : Codable {
-        //   var id : String = "undefined"
-        //   var type : String = "hotel"
-        //   var name : String = "undefined"
-        //   var city : String = "undefined"
-        //   var country : String = "undefined"
-        //   var description : String? = ""
-        //   var text : String? = ""
-        //   ... other class content
-        // }
+        for result in try query.execute() {
+            // Get the result as a JSON string
+            let json = result.toJSON()
 
-        let results = try query.execute()
-        for row in  results {
-
-            // get the result into a JSON String
-            let jsonString = row.toJSON()
-
-            let thisJsonObj:Dictionary =
-            try (JSONSerialization.jsonObject(
-                with: jsonString.data(using: .utf8)!,
-                options: .allowFragments)
-                 as? [String: Any])!
-
-            // Use Json Object to populate Native object
-            // Use Codable class to unpack JSON data to native object
-            var this_hotel: Hotel = try JSONDecoder().decode(Hotel.self, from: jsonString.data(using: .utf8)!) // <.>
-
-            // ALTERNATIVELY unpack in steps
-            this_hotel.id = thisJsonObj["id"] as! String
-            this_hotel.name = thisJsonObj["name"] as? String
-            this_hotel.type = thisJsonObj["type"] as? String
-            this_hotel.city = thisJsonObj["city"] as? String
-            hotels[this_hotel.id] = this_hotel
-
-        } // end for
-
+            // Pass the string to an API that takes JSON
+            sendToWebService(json)
+        }
         // end::query-access-json[]
     }
+
+    // Stands for your own code that takes a JSON string
+    func sendToWebService(_ json: String) { }
 
     func dontTestQuerySyntaxProps() throws {
         // tag::query-syntax-props[]
@@ -1901,6 +1922,17 @@ class SampleCodeTest {
         print("I have \(scopes.count) scopes and \(collections.count) collections")
         // end::scopes-manage-list[]
 
+        // tag::scopes-manage-change-listener[]
+        let token = collection.addChangeListener { change in
+            for docID in change.documentIDs {
+                print("Changed in \(change.collection.name): \(docID)")
+            }
+        }
+
+        // When you no longer need the changes
+        token.remove()
+        // end::scopes-manage-change-listener[]
+
         // tag::scopes-manage-drop-collection[]
         try database.deleteCollection(name: "myCollectionName", scope: "myScopeName")
         // end::scopes-manage-drop-collection[]
@@ -1919,8 +1951,8 @@ class SampleCodeTest {
             fatalError("Invalid URL")
         }
         let targetEndpoint = URLEndpoint(url: targetURL)
-        var config = ReplicatorConfiguration(target: targetEndpoint) // <.>
-        config.addCollection(collection)
+        var collectionConfig = CollectionConfiguration(collection: collection)
+        var config = ReplicatorConfiguration(collections: [collectionConfig], target: targetEndpoint) // <.>
 
         // end::p2p-act-rep-initialize[]
         // tag::p2p-act-rep-config[]
@@ -1952,7 +1984,8 @@ class SampleCodeTest {
         // end::p2p-act-rep-auth[]
         // tag::p2p-act-rep-config-conflict[]
         /* Optionally set custom conflict resolver call back
-         config.conflictResolver = LocalWinConflictResolver()  // <.>
+         Set it before you create the ReplicatorConfiguration above
+         collectionConfig.conflictResolver = LocalWinConflictResolver()  // <.>
          */
 
         // end::p2p-act-rep-config-conflict[]
@@ -2341,10 +2374,33 @@ class SampleCodeTest {
         // tag::sgw-act-rep-initialize[]
         let targetURL = URL(string: "wss://10.1.1.12:8092/travel-sample")!
         let targetEndpoint = URLEndpoint(url: targetURL)
-        var config = ReplicatorConfiguration(target: targetEndpoint) // <.>
-        config.addCollection(collection)
+        let collectionConfig = CollectionConfiguration(collection: collection)
+        let config = ReplicatorConfiguration(collections: [collectionConfig], target: targetEndpoint) // <.>
 
         // end::sgw-act-rep-initialize[]
+    }
+
+    func dontTestConfigureCollections() throws {
+        let targetEndpoint = URLEndpoint(url: URL(string: "wss://10.1.1.12:8092/travel-sample")!)
+
+        // tag::configure-collections[]
+        // Create the collections, or get them if they already exist
+        let hotels = try database.createCollection(name: "hotels", scope: "travel")
+        let bookings = try database.createCollection(name: "bookings", scope: "travel")
+
+        // Sync all the hotels
+        let hotelsConfig = CollectionConfiguration(collection: hotels)
+
+        // Sync the bookings, but do not push drafts
+        var bookingsConfig = CollectionConfiguration(collection: bookings)
+        bookingsConfig.pushFilter = { (document, flags) in
+            return document.string(forKey: "status") != "draft"
+        }
+
+        let config = ReplicatorConfiguration(collections: [hotelsConfig, bookingsConfig],
+                                             target: targetEndpoint)
+        // end::configure-collections[]
+        print(config)
     }
 }
 
