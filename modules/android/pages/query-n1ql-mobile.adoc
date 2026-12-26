@@ -1613,7 +1613,7 @@ NOTE: Collate is not supported by Server {sqlpp}
 ----
 collate = COLLATE collation | '(' collation (_ collation )* ')'
 
-collation = NO? (UNICODE | CASE | DIACRITICS) WB <.>
+collation = NO? (UNICODE | CASE | DIAC) WB <.>
 ----
 
 [#arguments-9]
@@ -1624,7 +1624,7 @@ collation = NO? (UNICODE | CASE | DIACRITICS) WB <.>
 --
 * UNICODE: Conduct a Unicode comparison; the default is to do ASCII comparison.
 * CASE: Conduct case-sensitive comparison
-* DIACRITIC: Take account of accents and diacritics in the comparison; On by default.
+* DIAC: Take account of accents and diacritics in the comparison; On by default.
 * NO: This can be used as a prefix to the other collations, to disable them (for example: `NOCASE` to enable case-insensitive comparison)
 
 --
@@ -1655,7 +1655,7 @@ SELECT department FROM db WHERE (name = "fred") COLLATE (UNICODE CASE)
 
 [source, sql]
 ----
-SELECT name FROM db ORDER BY name COLLATE (UNICODE DIACRITIC)
+SELECT name FROM db ORDER BY name COLLATE (UNICODE DIAC)
 
 ----
 
