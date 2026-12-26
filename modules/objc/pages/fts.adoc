@@ -28,20 +28,24 @@ Related Content -- xref:objc:querybuilder.adoc#lbl-predquery[Predictive Queries]
 To run a full-text search (FTS) query, you must create a full-text index on the expression being matched.
 Unlike regular queries, the index is not optional.
 
-You can choose to use {sqlpp} or QueryBuilder syntaxes to create and use FTS indexes.
+You can create an FTS index with a configuration object, which takes {sqlpp} expressions, or with `CBLIndexBuilder`.
+You can then query the index with {sqlpp} or QueryBuilder.
 
 The following examples use the data model introduced in xref:objc:indexing.adoc[Indexing].
 They create and use an FTS index built from the hotel's `Overview` text.
 
-[#sql]
-== {sqlpp}
-
 [#create-index]
-=== Create Index
+== Create Index
 
-{sqlpp} provides a configuration object to define Full Text Search indexes -- `FullTextIndexConfiguration`.
+You can create the index with a configuration object or with `CBLIndexBuilder`.
 
-.Using {sqlpp}'s FullTextIndexConfiguration
+[#full-text-index-configuration]
+=== CBLFullTextIndexConfiguration
+
+Create the index with a `CBLFullTextIndexConfiguration` object.
+The object takes {sqlpp} expressions.
+
+.Using CBLFullTextIndexConfiguration
 [#ex-indexbuilder]
 
 
@@ -58,15 +62,85 @@ include::objc:example$code_snippets/SampleCodeTest.m[tags="fts-index", indent=0]
 ====
 
 
-[#use-index]
-=== Use Index
+[#create-index-2]
+=== CBLIndexBuilder
 
-FullTextSearch is enabled using the {sqlpp} match() function.
+The following example creates an FTS index on the `overview` property.
+
+.Using the IndexBuilder method
+[#ex-indexbuilder-queyrbuilder]
+
+
+[#ex-indexbuilder-queyrbuilder]
+====
+
+
+[source, objc]
+----
+include::objc:example$code_snippets/SampleCodeTest.m[tags="fts-index_Querybuilder", indent=0]
+----
+
+
+====
+
+
+[#language-and-accents]
+=== Language and Accents
+
+The index options control which words match: the language of the text, and whether to ignore accents.
+Set both options with the `language` and `ignoreAccents` arguments of `CBLFullTextIndexConfiguration`, or with the properties of the same names on the `CBLIndexBuilder` index.
+
+.Setting the Language and Accent Options
+[#ex-fts-language]
+====
+[source, objc]
+----
+include::objc:example$code_snippets/SampleCodeTest.m[tags="fts-index-language", indent=0]
+----
+====
+
+The language is a two-letter ISO-639 code in lowercase, such as `en`.
+It turns on stemming, so that a search for `walk` also finds `walking`.
+For English and French, the index also leaves out common words.
+
+.Languages with Stemming
+[cols="1,2,1,2,1,2"]
+|===
+|Code |Language |Code |Language |Code |Language
+
+|`da` |Danish |`fr` |French |`pt` |Portuguese
+|`de` |German |`hu` |Hungarian |`ro` |Romanian
+|`en` |English |`it` |Italian |`ru` |Russian
+|`es` |Spanish |`nl` |Dutch |`sv` |Swedish
+|`fi` |Finnish |`no` |Norwegian |`tr` |Turkish
+|===
+
+By default, the index uses the language of the device.
+In `CBLFullTextIndexConfiguration`, `nil` gives this default.
+Set the language of your text instead, so that every device builds the same index.
+To turn off stemming and the removal of common words, set the language to `@""`.
+On the `CBLIndexBuilder` index, `nil` also turns them off.
+
+The default for ignoring accents is `NO`, so that `cafe` and `café` are different words.
+With `YES`, a search for either word finds both.
+For text in languages other than English, keep the default.
+For example, when a Spanish index ignores accents, a search for `habitación` no longer finds `habitaciones`.
+
+To change an option, create the index again with the same name and the new options.
+
+
+[#use-index]
+== Use Index
 
 With the index created, you can construct and run a Full-text search (FTS) query using the indexed properties.
 
-The index will omit a set of common words, to avoid words like "I", "the", "an" from overly influencing your queries.
-See https://github.com/couchbasedeps/sqlite3-unicodesn/blob/HEAD/stopwords_en.h[full list of these **stopwords**].
+When the index language is English or French, the index omits a set of common words, to avoid words like "I", "the", "an" from overly influencing your queries.
+See the full lists of these *stopwords* for https://github.com/couchbasedeps/sqlite3-unicodesn/blob/HEAD/stopwords_en.h[English] and https://github.com/couchbasedeps/sqlite3-unicodesn/blob/HEAD/stopwords_fr.h[French].
+
+[#sql]
+=== {sqlpp}
+
+FullTextSearch is enabled using the {sqlpp} match() function.
 
 The following example finds all hotels mentioning _Michigan_ in their _Overview_ text.
 
@@ -88,33 +162,9 @@ include::objc:example$code_snippets/SampleCodeTest.m[tags="fts-query", indent=0]
 
 
 [#querybuilder]
-== QueryBuilder
-
-[#create-index-2]
-=== Create Index
-The following example creates an FTS index on the `overview` property.
-
-.Using the IndexBuilder method
-[#ex-indexbuilder-queyrbuilder]
-
-
-[#ex-indexbuilder-queyrbuilder]
-====
-
-
-[source, objc]
-----
-include::objc:example$code_snippets/SampleCodeTest.m[tags="fts-index_Querybuilder", indent=0]
-----
-
-
-====
-
+=== QueryBuilder
 
 [#use-index-2]
-=== Use Index
-With the index created, you can construct and run a Full-text search (FTS) query using the indexed properties.
-
 The following example finds all hotels mentioning _Michigan_ in their _Overview_ text.
 
 .Using QueryBuilder Full Text Search
@@ -141,7 +191,8 @@ In the examples above, the pattern to match is a word, the full-text search quer
 
 Search is supported for all languages that use whitespace to separate words.
 
-Stemming, which is the process of fuzzy matching parts of speech, like "fast" and "faster", is supported in the following languages: Danish, Dutch, English, Finnish, French, German, Hungarian, Italian, Norwegian, Portuguese, Romanian, Russian, Spanish, Swedish and Turkish.
+Stemming, which is the process of fuzzy matching parts of speech, like "walk" and "walking", is supported in the following languages: Danish, Dutch, English, Finnish, French, German, Hungarian, Italian, Norwegian, Portuguese, Romanian, Russian, Spanish, Swedish and Turkish.
+Stemming follows the language of the index: see <<language-and-accents,Language and Accents>>.
 
 
 [#pattern-matching-formats]

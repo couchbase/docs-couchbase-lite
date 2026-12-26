@@ -13,7 +13,7 @@
 [abstract]
 --
 Description -- _{description}_ +
-Related Content -- xref:c:querybuilder.adoc#lbl-predquery[Predictive Queries] | xref:c:indexing.adoc[Indexing] | xref:c:querybuilder.adoc[QueryBuilder]
+Related Content -- https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-c}{empty}/couchbase-lite-c/C/html/group__prediction.html[Predictive Queries] | xref:c:indexing.adoc[Indexing] | xref:c:querybuilder.adoc[QueryBuilder]
 --
 
 [#overview]
@@ -28,9 +28,10 @@ They create and use an FTS index built from the hotel's `Overview` text.
 [#create-index]
 == Create Index
 
-{sqlpp} provides a configuration object to define Full Text Search indexes -- `FullTextIndexConfiguration`.
+Create the index with a `FullTextIndexConfiguration` object.
+The object takes {sqlpp} expressions.
 
-.Using {sqlpp}'s FullTextIndexConfiguration
+.Using FullTextIndexConfiguration
 [#ex-indexbuilder]
 
 [#ex-indexbuilder]
@@ -58,6 +59,64 @@ include::c:example$code_snippets_cpp/cbl_cpp.cpp[tag=fts-index,indent=0]
 ====
 
 
+[#language-and-accents]
+=== Language and Accents
+
+The index options control which words match: the language of the text, and whether to ignore accents.
+Set both options with the `language` and `ignoreAccents` fields of the configuration object.
+
+.Setting the Language and Accent Options
+[#ex-fts-language]
+====
+[{tabs}]
+=====
+C::
++
+--
+[source, c]
+----
+include::c:example$code_snippets/main.cpp[tags="fts-index-language", indent=0]
+----
+--
+
+C++::
++
+--
+[source, cpp]
+----
+include::c:example$code_snippets_cpp/cbl_cpp.cpp[tags="fts-index-language", indent=0]
+----
+--
+=====
+====
+
+The language is a two-letter ISO-639 code in lowercase, such as `en`.
+It turns on stemming, so that a search for `walk` also finds `walking`.
+For English and French, the index also leaves out common words.
+
+.Languages with Stemming
+[cols="1,2,1,2,1,2"]
+|===
+|Code |Language |Code |Language |Code |Language
+
+|`da` |Danish |`fr` |French |`pt` |Portuguese
+|`de` |German |`hu` |Hungarian |`ro` |Romanian
+|`en` |English |`it` |Italian |`ru` |Russian
+|`es` |Spanish |`nl` |Dutch |`sv` |Swedish
+|`fi` |Finnish |`no` |Norwegian |`tr` |Turkish
+|===
+
+By default, the index has no language, so stemming and the removal of common words are off.
+Set the language of your text to turn them on.
+
+The default for ignoring accents is `false`, so that `cafe` and `café` are different words.
+With `true`, a search for either word finds both.
+For text in languages other than English, keep the default.
+For example, when a Spanish index ignores accents, a search for `habitación` no longer finds `habitaciones`.
+
+To change an option, create the index again with the same name and the new options.
+
+
 [#use-index]
 == Use Index
 
@@ -65,8 +124,8 @@ FullTextSearch is enabled using the {sqlpp} match() function.
 
 With the index created, you can construct and run a Full-text search (FTS) query using the indexed properties.
 
-The index will omit a set of common words, to avoid words like "I", "the", "an" from overly influencing your queries.
-See https://github.com/couchbasedeps/sqlite3-unicodesn/blob/HEAD/stopwords_en.h[full list of these **stopwords**].
+When the index language is English or French, the index omits a set of common words, to avoid words like "I", "the", "an" from overly influencing your queries.
+See the full lists of these *stopwords* for https://github.com/couchbasedeps/sqlite3-unicodesn/blob/HEAD/stopwords_en.h[English] and https://github.com/couchbasedeps/sqlite3-unicodesn/blob/HEAD/stopwords_fr.h[French].
 
 The following example finds all hotels mentioning _Michigan_ in their _Overview_ text.
 
@@ -105,7 +164,8 @@ In the examples above, the pattern to match is a word, the full-text search quer
 
 Search is supported for all languages that use whitespace to separate words.
 
-Stemming, which is the process of fuzzy matching parts of speech, like "fast" and "faster", is supported in the following languages: Danish, Dutch, English, Finnish, French, German, Hungarian, Italian, Norwegian, Portuguese, Romanian, Russian, Spanish, Swedish and Turkish.
+Stemming, which is the process of fuzzy matching parts of speech, like "walk" and "walking", is supported in the following languages: Danish, Dutch, English, Finnish, French, German, Hungarian, Italian, Norwegian, Portuguese, Romanian, Russian, Spanish, Swedish and Turkish.
+Stemming follows the language of the index: see <<language-and-accents,Language and Accents>>.
 
 
 [#pattern-matching-formats]

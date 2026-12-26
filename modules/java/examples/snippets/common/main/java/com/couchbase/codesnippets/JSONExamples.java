@@ -20,7 +20,6 @@ import java.util.Map;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import com.couchbase.codesnippets.utils.Logger;
 import com.couchbase.lite.Array;
 import com.couchbase.lite.Blob;
 import com.couchbase.lite.Collection;
@@ -41,29 +40,24 @@ import com.couchbase.lite.SelectResult;
 
 @SuppressWarnings({"unused", "ConstantConditions"})
 public class JSONExamples {
-    public static final String JSON
-        = "[{\"id\":\"1000\",\"type\":\"hotel\",\"name\":\"Hotel Ted\",\"city\":\"Paris\","
-        + "\"country\":\"France\",\"description\":\"Undefined description for Hotel Ted\"},"
-        + "{\"id\":\"1001\",\"type\":\"hotel\",\"name\":\"Hotel Fred\",\"city\":\"London\","
-        + "\"country\":\"England\",\"description\":\"Undefined description for Hotel Fred\"},"
-        + "{\"id\":\"1002\",\"type\":\"hotel\",\"name\":\"Hotel Ned\",\"city\":\"Balmain\","
-        + "\"country\":\"Australia\",\"description\":\"Undefined description for Hotel Ned\","
-        + "\"features\":[\"Cable TV\",\"Toaster\",\"Microwave\"]}]";
-
     public void jsonArrayExample(Collection collection) throws CouchbaseLiteException {
         // tag::tojson-array[]
         // github tag=tojson-array
-        final MutableArray mArray = new MutableArray(JSON); // <.>
+        final String json = "[{\"id\":\"1000\",\"type\":\"hotel\",\"name\":\"Hotel Ted\"},"
+            + "{\"id\":\"1002\",\"type\":\"hotel\",\"name\":\"Hotel Ned\","
+            + "\"features\":[\"Cable TV\",\"Toaster\",\"Microwave\"]}]";
+
+        final MutableArray mArray = new MutableArray(json); // <.>
 
         for (int i = 0; i < mArray.count(); i++) { // <.>
             final Dictionary dict = mArray.getDictionary(i);
-            Logger.log(dict.getString("name"));
+            System.out.println(dict.getString("name"));
             collection.save(new MutableDocument(dict.getString("id"), dict.toMap()));
         }
 
         final Array features = collection.getDocument("1002").getArray("features");
-        for (Object feature: features.toList()) { Logger.log(feature.toString()); }
-        Logger.log(features.toJSON()); // <.>
+        for (Object feature: features.toList()) { System.out.println(feature.toString()); }
+        System.out.println(features.toJSON()); // <.>
         // end::tojson-array[]
     }
 
@@ -81,36 +75,42 @@ public class JSONExamples {
     public void jsonDictionaryExample(Database db) {
         // tag::tojson-dictionary[]
         // github tag=tojson-dictionary
-        final MutableDictionary mDict = new MutableDictionary(JSON); // <.>
-        Logger.log(mDict.toString());
+        final String json = "{\"id\":\"1002\",\"type\":\"hotel\",\"name\":\"Hotel Ned\","
+            + "\"city\":\"Balmain\",\"country\":\"Australia\"}";
 
-        Logger.log("Details for: " + mDict.getString("name"));
+        final MutableDictionary mDict = new MutableDictionary(json); // <.>
+        System.out.println(mDict.toString());
+
+        System.out.println("Details for: " + mDict.getString("name"));
         for (String key: mDict.getKeys()) {
-            Logger.log(key + " => " + mDict.getValue(key));
+            System.out.println(key + " => " + mDict.getValue(key));
         }
         // end::tojson-dictionary[]
     }
 
-    public void jsonDocumentExample(Collection srcColl, Collection dstColl) throws CouchbaseLiteException {
+    public void jsonDocumentExample(Database database, Collection collection) throws CouchbaseLiteException {
         // tag::tojson-document[]
         // github tag=tojson-document
+        // Copy the documents to a second collection
+        final Collection hotelCopies = database.createCollection("hotelCopies");
+
         final Query listQuery = QueryBuilder
             .select(SelectResult.expression(Meta.id).as("metaId"))
-            .from(DataSource.collection(srcColl));
+            .from(DataSource.collection(collection));
 
         try (ResultSet results = listQuery.execute()) {
             for (Result row: results) {
                 final String thisId = row.getString("metaId");
 
-                final String json = srcColl.getDocument(thisId).toJSON(); // <.>
-                Logger.log("JSON String = " + json);
+                final String json = collection.getDocument(thisId).toJSON(); // <.>
+                System.out.println("JSON String = " + json);
 
                 final MutableDocument hotelFromJSON = new MutableDocument(thisId, json); // <.>
 
-                dstColl.save(hotelFromJSON);
+                hotelCopies.save(hotelFromJSON);
 
-                for (Map.Entry<String, Object> entry: dstColl.getDocument(thisId).toMap().entrySet()) {
-                    Logger.log(entry.getKey() + " => " + entry.getValue()); // <.>
+                for (Map.Entry<String, Object> entry: hotelCopies.getDocument(thisId).toMap().entrySet()) {
+                    System.out.println(entry.getKey() + " => " + entry.getValue()); // <.>
                 }
             }
         }

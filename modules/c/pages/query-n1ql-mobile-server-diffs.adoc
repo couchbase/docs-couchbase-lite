@@ -14,7 +14,7 @@
 [abstract]
 --
 Description -- _{description}_ +
-Related Content -- xref:c:querybuilder.adoc#lbl-predquery[Predictive Queries] | xref:c:query-live.adoc[Live Queries] | xref:c:indexing.adoc[Indexing]
+Related Content -- https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-c}{empty}/couchbase-lite-c/C/html/group__prediction.html[Predictive Queries] | xref:c:query-live.adoc[Live Queries] | xref:c:indexing.adoc[Indexing]
 --
 
 
@@ -77,13 +77,28 @@ JOIN orders o ON meta(u).id = o.user_id;
 FROM \`user` u
 NEST orders orders
 ON KEYS ARRAY s.order_id FOR s IN u.order_history END;
-| NEST/UNNEST not supported
+| NEST is not supported
 
 | LEFT OUTER NEST
 | SELECT * FROM user u +
 LEFT OUTER NEST orders orders +
 ON KEYS ARRAY s.order_id FOR s IN u.order_history END;
-| NEST/UNNEST not supported
+| NEST is not supported
+
+| UNNEST
+| SELECT r.airline, s.flight +
+FROM \`travel-sample`.inventory.route AS r +
+UNNEST r.schedule AS s +
+WHERE s.day = 1;
+
+Inner and left outer `UNNEST` are supported.
+| SELECT r.airline, s.flight +
+FROM inventory.route AS r +
+UNNEST r.schedule AS s +
+WHERE s.day = 1;
+
+Inner `UNNEST` of an array property is supported.
+See xref:c:query-n1ql-mobile.adoc#lbl-unnest[Array UNNEST].
 
 | ARRAY
 | ARRAY i FOR i IN [1, 2] END
@@ -317,14 +332,14 @@ If one is a floating number, then float division is used.
 |===
 ^| {sqlpp} for Server ^| {sqlpp} for Mobile
 
-| {sqlpp} for Server `ROUND()` uses the _Rounding to Nearest Even_ convention (for example, `ROUND(1.85)` returns 1.8).
+| {sqlpp} for Server `ROUND()` uses the _Rounding to Nearest Even_ convention (for example, `ROUND(18.5)` returns 18).
 
 You can force this behavior in Couchbase Lite by using the `ROUND_EVEN()` function.
 
 | The `ROUND()` function returns a value to the given number of integer digits to the right of the decimal point (left if digits is negative).
 
 * Digits are 0 if not given.
-* Midpoint values are handled using the _Rounding Away From Zero_ convention, which rounds them to the next number away from zero (for example, `ROUND(1.85)` returns 1.9).
+* Midpoint values are handled using the _Rounding Away From Zero_ convention, which rounds them to the next number away from zero (for example, `ROUND(18.5)` returns 19).
 
 |===
 
