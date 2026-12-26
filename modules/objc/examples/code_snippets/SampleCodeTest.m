@@ -52,6 +52,9 @@
 
 - (nullable CBLDictionary*) predict:(CBLDictionary*)input; {
     CBLBlob *blob = [input blobForKey:@"photo"];
+    if (!blob) {
+        return nil;
+    }
 
     NSData *imageData = blob.content;
     // `myMLModel` is a fake implementation
@@ -1028,11 +1031,9 @@
     // end::register-model[]
 
     // tag::predictive-query-value-index[]
-    CBLQueryExpression *input = [CBLQueryExpression dictionary:@{@"photo":[CBLQueryExpression property:@"photo"]}];
-    CBLQueryPredictionFunction *prediction = [CBLQueryFunction predictionUsingModel:@"ImageClassifier" input:input];
-
-    CBLValueIndex *index = [CBLIndexBuilder valueIndexWithItems:@[[CBLValueIndexItem expression:[prediction property:@"label"]]]];
-    [self.collection createIndex: index name:@"value-index-image-classifier" error:&error];
+    NSString *expression = @"prediction(ImageClassifier, {\"photo\": photo}).label";
+    CBLValueIndexConfiguration *config = [[CBLValueIndexConfiguration alloc] initWithExpression:@[expression]];
+    [self.collection createIndexWithName:@"value-index-image-classifier" config:config error:&error];
     // end::predictive-query-value-index[]
 
     // tag::unregister-model[]
@@ -1055,18 +1056,20 @@
     NSError *error;
 
     // tag::predictive-query[]
-    CBLQueryExpression *input = [CBLQueryExpression dictionary:@{@"photo":[CBLQueryExpression property:@"photo"]}];
-    CBLQueryPredictionFunction *prediction = [CBLQueryFunction predictionUsingModel:@"ImageClassifier" input:input]; // <1>
+    NSString *sql = @"SELECT META().id "
+                     "FROM _default.images "
+                     "WHERE prediction(ImageClassifier, {\"photo\": photo}).label = \"car\" "
+                     "AND prediction(ImageClassifier, {\"photo\": photo}).probability >= 0.8";
+    CBLQuery *query = [self.database createQuery:sql error:&error];
 
-    CBLQueryExpression *condition = [[[prediction property:@"label"] equalTo:[CBLQueryExpression string:@"car"]]
-                                     andExpression:[[prediction property:@"probablity"] greaterThanOrEqualTo:[CBLQueryExpression double:0.8]]];
-    CBLQuery *query = [CBLQueryBuilder select:@[[CBLQuerySelectResult all]]
-                                         from:[CBLQueryDataSource collection:self.collection]
-                                        where:condition];
-
-    // Run the query.
     CBLQueryResultSet *results = [query execute:&error];
-    NSLog(@"Number of rows ::%lu", (unsigned long)[[results allResults] count]);
+    if (!results) {
+        NSLog(@"Query failed: %@", error);
+        return;
+    }
+    for (CBLQueryResult *result in results) {
+        NSLog(@"document id %@", [result stringAtIndex:0]);
+    }
     // end::predictive-query[]
 }
 
