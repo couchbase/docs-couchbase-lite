@@ -899,6 +899,20 @@ namespace api_walkthrough
             // end::fts-query_Querybuilder[]
         }
 
+        private static void CreateFullTextIndexLanguage()
+        {
+            var collection = Database!.GetDefaultCollection();
+
+            // tag::fts-index-language[]
+            var config = new FullTextIndexConfiguration("overview")
+            {
+                Language = "en",
+                IgnoreAccents = true
+            };
+            collection.CreateIndex("overviewFTSIndex", config);
+            // end::fts-index-language[]
+        }
+
         private static void ConsoleLogging()
         {
             // tag::console-logging[]
