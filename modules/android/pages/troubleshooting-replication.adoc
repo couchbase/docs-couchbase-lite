@@ -1,0 +1,725 @@
+= Troubleshooting Replication
+:page-role:
+:description: Find out why data did not sync between a Couchbase Lite for Android app and Sync Gateway or Capella App Services, and fix it.
+
+:source-language: kotlin
+
+[abstract]
+--
+{description}
+
+Related Content -- xref:android:replication.adoc[Data Sync using Sync Gateway] | xref:android:conflict.adoc[Handling Data Conflicts] | xref:android:new-logging-api.adoc[Logging API] | xref:android:compatibility.adoc[Compatibility]
+--
+
+
+[#find-where-sync-stops]
+== Find Where Sync Stops
+
+Sync can stop at the connection, at the replicator, or at a single document.
+Start with the replicator status, which tells you where to look next.
+
+.Decision flow from the replicator status to what to check next, as listed in the following table
+[plantuml]
+----
+@startuml
+skinparam shadowing false
+start
+:Read the replicator status;
+if (Status?) then (stopped, with an error)
+  :Look up the error code;
+  :Fix the cause and
+  start the replicator again;
+elseif (Status?) then (offline or connecting)
+  :Check the network,
+  load balancer, and server;
+else (idle, or stopped with no error)
+  if (Where is the document missing?) then (on the device)
+    :Check channel access
+    and filters;
+  else (on the server)
+    :Check pending documents
+    and document errors;
+  endif
+endif
+stop
+@enduml
+----
+
+The following table lists what you might see and where to go next:
+
+[cols="1,1"]
+|===
+|What You See |Where to Look
+
+|The status is `STOPPED` and has an error, or creating the endpoint fails.
+|<<replicator-stops>> and <<error-codes>>
+
+|The status stays `OFFLINE` or `CONNECTING`, or changes between `OFFLINE` and `BUSY`.
+|<<replicator-offline>>
+
+|The error code is `5006`, `5008`, `5014`, or `5018`.
+|<<tls-errors>>
+
+|The status is `IDLE`, or `STOPPED` with no error, and documents from the server are missing on the device.
+|<<documents-missing>>
+
+|The status is `IDLE`, or `STOPPED` with no error, and changes from the device are missing on the server.
+|<<local-changes-missing>>
+
+|A document has unexpected content, or is no longer on the device.
+|<<documents-change>>
+
+|Documents arrive, but later than you expect.
+|<<sync-slow>>
+|===
+
+
+[#check-status-errors]
+== Check the Replicator Status and Errors
+
+A replicator reports problems in 2 places:
+
+* The replicator change listener reports the status, and an error that affects the whole replication.
+* The document replication listener reports an error that affects 1 document.
+
+A replicator can be `IDLE` with no error of its own while the server rejects a document, so register both listeners.
+
+Register the listeners before you start the replicator:
+
+[tabs]
+=====
+
+Kotlin::
++
+--
+[source, kotlin]
+----
+val statusToken = replicator.addChangeListener { change ->
+    println("Status: ${change.status.activityLevel}")
+    change.status.error?.let {
+        println("Replicator error: ${it.domain} ${it.code} ${it.message}")
+    }
+}
+
+val documentToken = replicator.addDocumentReplicationListener { replication ->
+    val direction = if (replication.isPush) "Push" else "Pull"
+    for (document in replication.documents) {
+        document.error?.let {
+            println("$direction error: ${document.collection}/${document.id} ${it.code} ${it.message}")
+        }
+    }
+}
+
+replicator.start()
+----
+--
+
+Java::
++
+--
+[source, java]
+----
+ListenerToken statusToken = replicator.addChangeListener(change -> {
+    System.out.println("Status: " + change.getStatus().getActivityLevel());
+    CouchbaseLiteException error = change.getStatus().getError();
+    if (error != null) {
+        System.out.println("Replicator error: " + error.getDomain() + " " + error.getCode() + " " + error.getMessage());
+    }
+});
+
+ListenerToken documentToken = replicator.addDocumentReplicationListener(replication -> {
+    String direction = replication.isPush() ? "Push" : "Pull";
+    for (ReplicatedDocument document : replication.getDocuments()) {
+        CouchbaseLiteException error = document.getError();
+        if (error != null) {
+            System.out.println(direction + " error: " + document.getCollection() + "/" + document.getID()
+                + " " + error.getCode() + " " + error.getMessage());
+        }
+    }
+});
+
+replicator.start();
+----
+--
+
+=====
+
+Look up the code in the <<error-codes>>.
+For more information about each status, see xref:android:replication.adoc#lbl-repl-states[Replication States].
+
+
+[#replicator-stops]
+== The Replicator Stops or Does Not Start
+
+The replicator stops when it receives an error that a retry does not fix.
+Fix the cause, then start the replicator again.
+
+[#endpoint-url]
+=== Check the Endpoint URL
+
+Use `ws` or `wss` as the scheme of the endpoint URL.
+With another scheme, such as `https`, creating the `URLEndpoint` throws an `IllegalArgumentException` with this message:
+
+[source,console]
+----
+Invalid scheme for URLEndpoint url (https). It must be either 'ws:' or 'wss:'.
+----
+
+End the URL with the name of the Sync Gateway database or App Endpoint, for example `wss://sync.example.com:4984/travel-sample`.
+
+[#cleartext]
+=== Check Whether Android Blocks the URL: Error 11008
+
+Android blocks unencrypted traffic by default for apps that target Android 9 (API level 28) or later.
+The replicator then stops with error `11008` when the URL uses `ws`.
+Use `wss`.
+In development environments, you can set `android:usesCleartextTraffic="true"` in the `application` element of the app manifest instead.
+
+[#credentials]
+=== Check the Credentials: Error 10401
+
+Error `10401` means that the server did not authenticate the user.
+Check each of the following:
+
+* The username and password belong to a user of this database.
+* The session has not expired.
+A replicator can sync with a session, then stop with `10401` when it next connects after the session expires.
+* The database name in the URL is correct.
+Sync Gateway also returns `10401` when the database in the URL does not exist.
+
+To use new credentials, create a replicator with an updated configuration and start it.
+For more information, see xref:android:replication.adoc#lbl-client-auth[Client Authentication].
+
+[#collection-missing]
+=== Check the Collections: Error 10404
+
+Error `10404` means that a collection in the replicator configuration is not part of the server's database configuration.
+The message names the collection:
+
+[source,console]
+----
+Collection 'app.private' is not found on the remote server
+----
+
+Add the collection to the Sync Gateway database or App Endpoint, or remove it from the replicator configuration.
+The scope name and collection name must be identical on both sides.
+For more information, see xref:android:replication.adoc#scopes-and-collections[Scopes and Collections].
+
+[#versions]
+=== Check the Versions
+
+Check that your versions of Couchbase Lite and Sync Gateway are compatible.
+For more information, see xref:android:compatibility.adoc[Compatibility].
+
+
+[#replicator-offline]
+== The Replicator Stays Offline or Keeps Reconnecting
+
+The replicator goes `OFFLINE` after a temporary error, then tries to connect again.
+The first retry is after 2 seconds, and the wait doubles each time up to the maximum wait time.
+If the device has no network connection, the replicator tries again when the network returns.
+The log shows each attempt:
+
+[source,console]
+----
+Transient error (WebSocket error 503, "Service Unavailable"); attempt #2 in 2 sec...
+----
+
+A continuous replicator keeps retrying.
+A one-shot replicator stops after its last attempt.
+For more information, see xref:android:replication.adoc#lbl-cfg-keep-alive[Retry Configuration].
+
+[#network]
+=== Check the Network
+
+* For error `5002`, check that the device has a network connection, and that it can resolve the server's hostname.
+A private hostname might need a VPN.
+* For error `101` in `CBLError.Domain.POSIX`, check that the device has a network connection.
+An offline device gives this error if the URL has an IP address, and `5002` if the URL has a hostname.
+* For a refused connection, check the port in the URL, and that the server is running.
+* For error `5003`, or `110` or `113` in `CBLError.Domain.POSIX`, check that each firewall between the device and the server allows the port.
+* Use the server's address in the URL.
+On a device or an emulator, `localhost` is the device itself.
+
+[#load-balancer]
+=== Check the Load Balancer
+
+A connection that drops at regular intervals, often with error `5022`, can mean that a load balancer or proxy closes idle connections.
+The replicator sends a heartbeat every 300 seconds by default.
+Make the idle timeout of the load balancer longer than the heartbeat, or set a shorter `heartbeat` in the replicator configuration.
+
+Also configure the load balancer to allow WebSocket connections.
+For more information, see xref:sync-gateway:deploy:load-balancer.adoc[Load Balancer] in the Sync Gateway documentation.
+
+[#replication-limit]
+=== Check the Server's Replication Limit
+
+Error `10503` can mean that Sync Gateway has reached its `max_concurrent_replications` limit.
+The replicator connects when another replication ends.
+Raise the limit or add Sync Gateway nodes, and check that the app runs 1 replicator for each database.
+
+[#background]
+=== Check Whether the App Is in the Background
+
+The replicator runs until the app stops it or the app process ends.
+Android can end the process of a background app without warning.
+
+Stop the replicator when the app no longer needs to sync, and start it again when the app returns to the foreground.
+When the device loses its network connection, the replicator goes `OFFLINE`, then connects again when the network returns.
+For more information, see xref:android:replication.adoc#replication-status-and-app-life-cycle[Replication Status and App Life Cycle].
+
+
+[#tls-errors]
+== TLS and Certificate Errors
+
+The following table lists TLS problems by cause:
+
+[cols="2,1,3"]
+|===
+|Cause |Error |What to Do
+
+|The URL uses `ws`, and the server expects TLS.
+|`10400`
+|Use `wss` in the URL.
+
+|The URL uses `wss`, and the server does not use TLS.
+|`5006` or `5018`
+|Turn on TLS on the server.
+Use `ws` in development environments only.
+
+|The server certificate is self-signed, or its root certificate is not trusted by the device.
+|`5008`
+|Use a certificate from a trusted certificate authority, or pin the server certificate.
+To accept self-signed certificates during development, set `acceptOnlySelfSignedServerCertificate` to `true` in the Enterprise Edition.
+
+|The server certificate does not match the pinned certificate.
+|`5008`
+|Pin a certificate in the chain that the server uses now.
+To keep the same pin when you renew the server certificate, pin a certificate authority certificate in the chain.
+
+|The server certificate has expired, or the date on the device is wrong.
+|`5008` or `5014`
+|Renew the certificate, or correct the date on the device.
+
+|The hostname in the URL does not match the certificate.
+|`5008`
+|Use the hostname in the certificate.
+
+|`acceptOnlySelfSignedServerCertificate` is `true`, and the certificate is not self-signed.
+|`5008`
+|Set `acceptOnlySelfSignedServerCertificate` to `false`.
+|===
+
+For more information, see xref:android:replication.adoc#lbl-svr-auth[Server Authentication] and xref:android:replication.adoc#lbl-cert-pinning[Certificate Pinning].
+
+
+[#documents-missing]
+== Sync Finishes but Documents Are Missing
+
+When the replicator is `IDLE`, or `STOPPED` with no error, it has pulled every change that it can access.
+If a document that you expect is not on the device, check each of the following in order:
+
+. *The replicator pulls.*
+Check that `type` is `PUSH_AND_PULL` or `PULL`, and that the configuration includes the document's collection.
+. *The user has access.*
+A user receives documents from the channels that they have access to.
+Compare the channels of the document with the channels of the user.
+For more information, see xref:sync-gateway:access-control:access-control-how-verify-access.adoc[How to Verify Access].
+. *The configured channels are correct.*
+If you set `channels` in the collection configuration, the replicator pulls documents from those channels alone.
+A channel that the user has no access to gives no documents and no error.
+. *A filter does not skip the document.*
+Check `documentIDs` and the pull filter.
+The document replication listener reports a document that the pull filter skips as error `10403`, with the message `rejected by validation function`.
+. *The server has processed the document.*
+When another application writes a document to Couchbase Server, Sync Gateway must import it before it can sync.
+For more information, see xref:sync-gateway:sync:import-processing.adoc[Import Processing].
+. *Existing documents use the current access rules.*
+After you change how the Sync Function assigns channels, run a resync.
+For more information, see xref:sync-gateway:manage:resync.adoc[Resync].
+
+[#reset-checkpoint]
+=== Sync Skipped Documents After You Change a Filter
+
+The replicator records its progress in a checkpoint, and continues from there each time it starts.
+A document that a push or pull filter skipped is behind the checkpoint, so it does not sync when you change or remove the filter.
+
+To check every document again, reset the checkpoint once.
+Stop the replicator and wait for the status `STOPPED`, then start it with a reset:
+
+[tabs]
+=====
+
+Kotlin::
++
+--
+[source, kotlin]
+----
+replicator.start(true)
+----
+--
+
+Java::
++
+--
+[source, java]
+----
+replicator.start(true);
+----
+--
+
+=====
+
+A reset compares all documents with the server, which can take a long time for a large database.
+For more information, see xref:android:replication.adoc#lbl-repl-ckpt[Checkpoint Starts].
+
+
+[#local-changes-missing]
+== Local Changes Do Not Reach the Server
+
+Check that `type` is `PUSH_AND_PULL` or `PUSH`.
+Then, to find out whether a change is still waiting, call `isDocumentPending(String, Collection)` or `getPendingDocumentIds(Collection)`.
+For more information, see xref:android:replication.adoc#lbl-repl-pend[Documents Pending Push].
+
+If the document is pending:: The replicator has not sent it yet.
+Check the replicator status, and go to <<replicator-stops>> or <<replicator-offline>>.
+
+If the document is not pending:: The replicator sent the change, a filter skipped it, or the server rejected it.
+Check each of the following:
++
+* The push filter and `documentIDs` allow the document.
+A document that they exclude is not in the pending list.
+If you changed the push filter, see <<reset-checkpoint>>.
+* The document replication listener has no error for the document.
+
+[#rejected-changes]
+=== Fix Changes That the Server Rejects
+
+The document replication listener reports a rejected change with 1 of these codes:
+
+`10403`:: The Sync Function rejected the change, or the user has no write access.
+The message contains the text that the Sync Function throws.
+The replicator tries 1 more time, so the listener can report the error twice.
+`10409`:: The change conflicts with a newer version on the server.
+See <<conflicts>>.
+`10413`:: The document is too large for the server.
+Store large binary data as a xref:android:blob.adoc[blob].
+
+The replicator does not keep a rejected change in the pending list, and does not send it again when it restarts.
+After you fix the cause of a `10403` or `10413` error, do 1 of the following:
+
+* Save a new change to the document.
+The replicator then pushes the document.
+* Reset the checkpoint, which sends rejected changes again.
+See <<reset-checkpoint>>.
+
+Use the document replication listener to record rejected documents, so that your app can correct them or tell the user.
+
+
+[#documents-change]
+== Documents Conflict or Disappear
+
+[#conflicts]
+=== A Document Has Unexpected Content
+
+When a document changes on the device and on the server, the replicator resolves the conflict during a pull.
+The default conflict resolver keeps 1 version of the document.
+To merge the changes instead, use a custom conflict resolver.
+
+A replicator of type `PUSH` does not pull the server's version, so it reports the conflict as error `10409` in the document replication listener, and the server keeps its own version.
+Use a `PUSH_AND_PULL` replicator to resolve these conflicts.
+
+If a custom conflict resolver fails, the document replication listener reports the error, and the document can stay in conflict until the replicator starts again.
+For more information, see xref:android:conflict.adoc[Handling Data Conflicts].
+
+[#documents-disappear]
+=== A Document Is No Longer on the Device
+
+A replicated document can leave the device for these reasons:
+
+* The user lost access to all the document's channels.
+By default, the replicator then purges the document, and the document replication listener reports it with the `ACCESS_REMOVED` flag.
+For more information, see xref:android:replication.adoc#anchor-auto-purge-on-revoke[Auto-purge on Channel Access Revocation].
+* Another user or application deleted the document.
+The document replication listener reports it with the `DELETED` flag.
+* The document expired.
+For more information, see xref:android:document.adoc#document-expiration[Document Expiration].
+* A custom conflict resolver returned `null`, which deletes the document.
+
+
+[#sync-slow]
+== Sync Is Slow
+
+* Run 1 `PUSH_AND_PULL` replicator for each database, instead of separate `PUSH` and `PULL` replicators.
+* Use channels to choose what each user pulls.
+A pull filter runs after the document downloads, so it does not reduce network traffic.
+* Keep filters and custom conflict resolvers short.
+The replicator calls them for each document or conflict, and a slow function delays the replication.
+* Check the size of blobs.
+A large attachment takes longer to transfer than the document that contains it.
+* In the Enterprise Edition, turn on delta sync on the server to send the changed parts of a document.
+For more information, see xref:android:replication.adoc#lbl-repl-delta[Delta Sync].
+
+The first sync of a new database pulls every document that the user has access to.
+To shorten it, ship the app with a xref:android:prebuilt-database.adoc[pre-built database].
+
+
+[#error-codes]
+== Error Code Reference
+
+Unless the table says otherwise, the error domain is `CBLError.Domain.CBLITE`.
+Codes from `5000` are network errors.
+Codes from `10000` are an HTTP or WebSocket status plus 10000, so `10401` is HTTP status 401.
+
+The following table lists errors that the replicator change listener reports:
+
+[cols="1,3,2,3"]
+|===
+|Code |Meaning |Does the Replicator Retry? |What to Do
+
+|`5002`
+|The hostname is unknown, or the device is offline.
+|Continuous: yes. +
+One-shot: no.
+|<<network>>
+
+|`5003`
+|The connection timed out.
+|Yes
+|<<network>>
+
+|`103`, `104`, `110`, or `111` in `CBLError.Domain.POSIX`
+|The connection was aborted, was reset, timed out, or was refused.
+|Yes
+|<<network>>
+
+|`101` or `113` in `CBLError.Domain.POSIX`
+|The network or the server is unreachable.
+|Continuous: yes. +
+One-shot: no.
+|<<network>>
+
+|`5006`
+|The TLS handshake failed.
+|No
+|<<tls-errors>>
+
+|`5008`
+|The server certificate is not trusted, has expired, does not match the hostname, or does not match the pinned certificate.
+|No
+|<<tls-errors>>
+
+|`5014`
+|The server certificate has expired, and the app pins a certificate or accepts self-signed certificates.
+|No
+|<<tls-errors>>
+
+|`5018`
+|The connection failed during TLS.
+The server might not use TLS.
+|Yes
+|<<tls-errors>>
+
+|`5022`
+|The connection closed without a WebSocket close message.
+|Continuous: yes. +
+One-shot: no.
+|<<network>> and <<load-balancer>>
+
+|`10400`
+|The server did not accept the request.
+|No
+|<<tls-errors>>
+
+|`10401`
+|The server did not authenticate the user.
+|No
+|<<credentials>>
+
+|`10404`
+|A collection is not on the server.
+|No
+|<<collection-missing>>
+
+|`10408`, `10429`, `10502`, `10504`
+|The server or a proxy is busy, or did not respond in time.
+|Yes
+|Check the server and the load balancer.
+
+|`10500`
+|The server had an internal error.
+|No
+|<<check-server>>
+
+|`10503`
+|The server is at its replication limit, or is not available.
+|Yes
+|<<replication-limit>>
+
+|`11001`
+|The server, or a proxy, closed the connection with a WebSocket close message.
+|No
+|<<load-balancer>>, then start the replicator again.
+
+|`11008`
+|The connection failed for another reason.
+Android blocks `ws` URLs by default.
+|No
+|<<cleartext>>
+|===
+
+The following table lists errors that the document replication listener reports:
+
+[cols="1,3,2,3"]
+|===
+|Code |Meaning |Does the Replicator Retry? |What to Do
+
+|`10403`, push
+|The server rejected the change.
+|1 time
+|<<rejected-changes>>
+
+|`10403`, pull
+|The pull filter skipped the document.
+|No
+|<<reset-checkpoint>>
+
+|`10409`
+|The change conflicts with a newer version on the server.
+|No
+|<<conflicts>>
+
+|`10413`
+|The document is too large for the server.
+|No
+|<<rejected-changes>>
+|===
+
+For more information about temporary and permanent errors, see xref:android:replication.adoc#lbl-nwk-errs[Error Handling].
+
+
+[#collect-logs]
+== Collect Logs
+
+If the status and errors do not show the cause, write verbose logs to a file and reproduce the problem.
+Set this before you open the database:
+
+[tabs]
+=====
+
+Kotlin::
++
+--
+[source, kotlin]
+----
+FileLogSinkFactory.install(
+    directory = context.filesDir.resolve("cbllog").path,
+    level = LogLevel.VERBOSE,
+    maxKeptFiles = 12,
+    isPlainText = true
+)
+----
+--
+
+Java::
++
+--
+[source, java]
+----
+LogSinks.get().setFile(new FileLogSink.Builder()
+    .setDirectory(new File(context.getFilesDir(), "cbllog").getPath())
+    .setLevel(LogLevel.VERBOSE)
+    .setPlainText(true)
+    .setMaxKeptFiles(12)
+    .build());
+----
+--
+
+=====
+
+Couchbase Lite writes a separate file for each log level.
+Start with the `cbl_error` file, then use the `cbl_info` file to see what happened before the error.
+Verbose logs are large and can contain document IDs, so return to your usual log level when you finish.
+For more information, see xref:android:new-logging-api.adoc[Logging API].
+
+[#read-log-line]
+=== Read a Log Line
+
+This line is from a replicator that stopped because a collection is missing on the server.
+The object path is shortened:
+
+[source,console]
+----
+2026-12-25T06:04:02.046084Z Sync ERROR Obj=/.../Repl#78/ CorrID=7fe4b78e Got LiteCore error: WebSocket error 404, "Collection 'app.private' is not found on the remote server"
+----
+
+The following table explains each part of the line:
+
+[cols="1,2"]
+|===
+|Part |Meaning
+
+|`Sync ERROR`
+|The log domain and level.
+`Sync` is the replicator domain.
+
+|`Obj=/.../Repl#78/`
+|The object that wrote the line.
+Follow the same number to see 1 connection.
+
+|`CorrID=7fe4b78e`
+|The correlation ID of the connection.
+
+|`WebSocket error 404`
+|The HTTP or WebSocket status.
+Your app receives it as `10404`.
+|===
+
+[#match-server-log]
+=== Match the Client Log to the Server Log
+
+Sync Gateway writes the same correlation ID in its log as `c:[ID]`.
+Search the Sync Gateway log for the ID to see the server's side of the connection.
+To log lines like the first one, turn on the `SyncMsg` log key at the `info` level:
+
+[source,console]
+----
+2026-12-25T06:04:02.040Z [INF] SyncMsg: c:[7fe4b78e] db:db #1: Type:getCollections Collections: [app.private], CheckpointIds: [cp-2YQZmFK24EosMdd4PnqhR1NBokoMOpA3i0V9Xc3EY+g=]
+2026-12-25T06:04:02.100Z [INF] HTTP: c:[7fe4b78e] db:db #045:    --> BLIP+WebSocket connection closed
+----
+
+You can also read the ID from the `getCorrelationId()` method of the replicator.
+Each new connection has a new ID.
+For more information, see xref:android:replication.adoc#lbl-repl-correlation-id[Correlation ID].
+
+
+[#check-server]
+== Check the Server
+
+For Sync Gateway, use these pages:
+
+* xref:sync-gateway:manage:logging.adoc[Logging], to turn on the `HTTP`, `Sync`, `SyncMsg`, `Access`, and `Import` log keys
+* xref:sync-gateway:access-control:access-control-how-verify-access.adoc[How to Verify Access], to see the channels of a user and a document
+* xref:sync-gateway:deploy:load-balancer.adoc[Load Balancer], to set timeouts and WebSocket support
+* xref:sync-gateway:manage:resync.adoc[Resync], to apply a changed Sync Function to existing documents
+
+For Capella App Services, use these pages:
+
+* xref:app-services:ROOT:monitoring/monitoring-in-ui.adoc[Monitor through the UI], to see the activity of an App Endpoint
+* xref:app-services:ROOT:monitoring/log-streaming.adoc[Log Streaming], to send App Endpoint logs to a log collector
+
+If you contact Couchbase Support, include the following:
+
+* The client logs
+* The server logs for the same period
+* The correlation ID
+* The ID of a document that did not sync
+
+
+[#see-also]
+== See Also
+
+* xref:android:replication.adoc[Data Sync using Sync Gateway]
+* xref:android:conflict.adoc[Handling Data Conflicts]
+* xref:android:new-logging-api.adoc[Logging API]
+* xref:android:compatibility.adoc[Compatibility]

@@ -282,7 +282,6 @@ You can get set up with the Vector Search Extension for iOS (Swift) by following
 [IMPORTANT]
 --
 To use Vector Search, you must have Couchbase Lite installed and add the Vector Search extension to your Couchbase Lite application.
-There is no Carthage support for the beta release of Vector Search.
 Vector Search is available only for 64-bit architectures and
 Intel processors that support the Advanced Vector Extensions 2 (AVX2) instruction set.
 To verify whether your device supports the AVX2 instructions set, https://www.intel.com/content/www/us/en/support/articles/000090473/processors/intel-core-processors.html[follow these instructions.]
@@ -295,7 +294,7 @@ Direct Download::
 +
 --
 
-. Download the binaries from here -- https://packages.couchbase.com/releases/couchbase-lite-vector-search/{vs-major}.{vs-minor}.{vs-maintenance-ios}{empty}/couchbase-lite-vector-search_xcframework_{vs-major}.{vs-minor}.{vs-maintenance-ios}{empty}.zip[binary download link.]
+. Download the binaries from here -- https://packages.couchbase.com/releases/couchbase-lite-vector-search/{vs-version-ios}{empty}/couchbase-lite-vector-search_xcframework_{vs-version-ios}{empty}.zip[binary download link.]
 
 . Unpack the download zip file into your XCode project location.
 
@@ -317,16 +316,16 @@ https://github.com/Carthage/Carthage#installing-carthage
 +
 [source,ruby,subs="attributes+"]
 ----
-binary "http://packages.couchbase.com/releases/couchbase-lite-vector-search/carthage/CouchbaseLiteVectorSearch.json" ~> {vs-major}.{vs-minor}.{vs-maintenance-ios}{empty} // <.>
+binary "https://packages.couchbase.com/releases/couchbase-lite-vector-search/carthage/CouchbaseLiteVectorSearch.json" ~> {vs-version-ios}{empty} // <.>
 ----
 +
 <.> Specify the required version number, here we use the latest version
 
 . Run `carthage update --platform ios`.
 
-. Drag *CouchbaseLiteSwift.xcframework* from *Carthage/Build/* to the Xcode navigator.
+. Drag *CouchbaseLiteVectorSearch.xcframework* from *Carthage/Build/* to the Xcode navigator.
 
-. Select menu:Project[General > Embedded Binary], add *CouchbaseLiteSwift.xcframework* to this section.
+. Select menu:Project[General > Embedded Binary], add *CouchbaseLiteVectorSearch.xcframework* to this section.
 
 --
 
@@ -347,7 +346,7 @@ NOTE: The minimum required Cocoapods  version is *1.15*
 ----
 target 'Example' do
   use_frameworks!
-  pod 'CouchbaseLiteVectorSearch', '{vs-major}.{vs-minor}.{vs-maintenance-ios}{empty}' // <.>
+  pod 'CouchbaseLiteVectorSearch', '{vs-version-ios}{empty}' // <.>
 end
 ----
 
@@ -384,7 +383,7 @@ Here we will add the `CouchbaseLiteVectorSearch` package as a dependency to your
 dependencies: [
   .package(name: "CouchbaseLiteVectorSearch",
     url: "https://github.com/couchbase/couchbase-lite-vector-search-spm.git",
-    from: "{vs-major}.{vs-minor}.{vs-maintenance-ios}{empty}"),
+    from: "{vs-version-ios}{empty}"),
   ],
 ----
 
@@ -422,7 +421,7 @@ XCode opens the _Choose Package Repository_ dialog
 *Enter* the appropriate Couchbase Lite URL, btn:[Next] to continue +
 For Vector Search: https://github.com/couchbase/couchbase-lite-vector-search-spm.git
 
-. *Enter* the required *_Version_* ({vs-major}.{vs-minor}.{vs-maintenance-ios}{empty}) and btn:[Next] to continue
+. *Enter* the required *_Version_* ({vs-version-ios}{empty}) and btn:[Next] to continue
 
 . btn:[Finish] to close the _Choose Package Repository_ dialog
 

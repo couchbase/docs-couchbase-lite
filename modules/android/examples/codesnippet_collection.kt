@@ -70,6 +70,7 @@ import com.couchbase.codesnippets.util.log
 import com.couchbase.lite.BasicAuthenticator
 import com.couchbase.lite.Blob
 import com.couchbase.lite.Collection
+import com.couchbase.lite.ConcurrencyControl
 import com.couchbase.lite.CouchbaseLite
 import com.couchbase.lite.DataSource
 import com.couchbase.lite.Database
@@ -300,6 +301,31 @@ class BasicExamples(private val context: Context) {
             collection.save(it)
         }
         // end::update-document[]
+    }
+
+    // ### Delete and purge
+    fun deleteDocumentExample(collection: Collection) {
+        // tag::delete-document[]
+        collection.getDocument("task-001")?.let {
+            collection.delete(it)
+        }
+        // end::delete-document[]
+    }
+
+    fun deleteDocumentFailOnConflictExample(collection: Collection) {
+        // tag::delete-document-concurrency[]
+        collection.getDocument("task-001")?.let {
+            if (!collection.delete(it, ConcurrencyControl.FAIL_ON_CONFLICT)) {
+                println("The document changed after it was read.")
+            }
+        }
+        // end::delete-document-concurrency[]
+    }
+
+    fun purgeDocumentExample(collection: Collection) {
+        // tag::purge-document[]
+        collection.purge("task-001")
+        // end::purge-document[]
     }
 
     // ### Typed Accessors
@@ -660,6 +686,20 @@ class CollectionExamples {
         }
         // end::scopes-manage-list[]
     }
+
+    // Listen for changes to the documents in a collection
+    fun listenForCollectionChanges(collection: Collection) {
+        // tag::scopes-manage-change-listener[]
+        val token = collection.addChangeListener { change ->
+            change.documentIDs.forEach { docId ->
+                log("Changed in ${change.collection.name}: $docId")
+            }
+        }
+
+        // When you no longer need the changes
+        token.remove()
+        // end::scopes-manage-change-listener[]
+    }
 }
 //
 // Copyright (c) 2021 Couchbase, Inc All rights reserved.
@@ -685,15 +725,26 @@ import androidx.lifecycle.asLiveData
 import com.couchbase.lite.Collection
 import com.couchbase.lite.DocumentChange
 import com.couchbase.lite.Query
+import com.couchbase.lite.Replicator
+import com.couchbase.lite.ReplicatorStatus
 import com.couchbase.lite.Result
 import com.couchbase.lite.collectionChangeFlow
 import com.couchbase.lite.documentChangeFlow
 import com.couchbase.lite.queryChangeFlow
+import com.couchbase.lite.replicatorChangesFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 
 
 class FlowExamples {
+    fun watchReplicator(replicator: Replicator): LiveData<ReplicatorStatus?> {
+        // tag::flow-as-replicator-change-listener[]
+        return replicator.replicatorChangesFlow()
+            .map { change -> change.status }
+            .asLiveData()
+        // end::flow-as-replicator-change-listener[]
+    }
+
     fun replChangeFlowExample(collection: Collection): LiveData<MutableList<String>> {
         // tag::flow-as-database-change-listener[]
         return collection.collectionChangeFlow(null)
@@ -1756,18 +1807,13 @@ package com.couchbase.codesnippets
 
 import com.couchbase.codesnippets.util.log
 import com.couchbase.lite.Collection
-import com.couchbase.lite.DataSource
 import com.couchbase.lite.Database
 import com.couchbase.lite.Dictionary
 import com.couchbase.lite.Expression
-import com.couchbase.lite.Function
 import com.couchbase.lite.IndexBuilder
 import com.couchbase.lite.MutableDictionary
-import com.couchbase.lite.PredictionFunction
 import com.couchbase.lite.PredictiveModel
-import com.couchbase.lite.QueryBuilder
-import com.couchbase.lite.SelectResult
-import com.couchbase.lite.ValueIndexItem
+import com.couchbase.lite.ValueIndexConfiguration
 
 
 private const val TAG = "PREDICT"
@@ -1798,7 +1844,7 @@ fun predictiveModelExamples(collection: Collection) {
     // tag::predictive-query-value-index[]
     collection.createIndex(
         "value-index-image-classifier",
-        IndexBuilder.valueIndex(ValueIndexItem.expression(Expression.property("label")))
+        ValueIndexConfiguration("prediction(ImageClassifier, {\"photo\": photo}).label")
     )
     // end::predictive-query-value-index[]
 
@@ -1811,7 +1857,7 @@ fun predictiveModelExamples(collection: Collection) {
 fun predictiveIndexExamples(collection: Collection) {
 
     // tag::predictive-query-predictive-index[]
-    val inputMap: Map<String, Any?> = mutableMapOf("numbers" to Expression.property("photo"))
+    val inputMap: Map<String, Any?> = mutableMapOf("photo" to Expression.property("photo"))
     collection.createIndex(
         "predictive-index-image-classifier",
         IndexBuilder.predictiveIndex("ImageClassifier", Expression.map(inputMap), null)
@@ -1820,28 +1866,22 @@ fun predictiveIndexExamples(collection: Collection) {
 }
 
 
-fun predictiveQueryExamples(collection: Collection) {
+fun predictiveQueryExamples(database: Database) {
 
     // tag::predictive-query[]
-    val inputMap: Map<String, Any?> = mutableMapOf("photo" to Expression.property("photo"))
-    val prediction: PredictionFunction = Function.prediction(
-        ImageClassifierModel.NAME,
-        Expression.map(inputMap) // <1>
+    val query = database.createQuery(
+        """
+        SELECT META().id
+        FROM _default.images
+        WHERE prediction(ImageClassifier, {"photo": photo}).label = "car"
+          AND prediction(ImageClassifier, {"photo": photo}).probability >= 0.8
+        """.trimIndent()
     )
 
-    val query = QueryBuilder
-        .select(SelectResult.all())
-        .from(DataSource.collection(collection))
-        .where(
-            prediction.propertyPath("label").equalTo(Expression.string("car"))
-                .and(
-                    prediction.propertyPath("probability")
-                        .greaterThanOrEqualTo(Expression.doubleValue(0.8))
-                )
-        )
-
-    query.execute().use {
-        log("Number of rows: ${it.allResults().size}")
+    query.execute().use { results ->
+        results.forEach {
+            log("document id: ${it.getString(0)}")
+        }
     }
     // end::predictive-query[]
 }
@@ -1885,7 +1925,6 @@ import com.couchbase.lite.SelectResult
 import com.couchbase.lite.ValueIndexConfigurationFactory
 import com.couchbase.lite.ValueIndexItem
 import com.couchbase.lite.newConfig
-import com.fasterxml.jackson.databind.ObjectMapper
 
 
 private const val TAG = "QUERY"
@@ -2455,38 +2494,39 @@ fun ftsQueryBuilderExample(collection: Collection) {
     // end::fts-query_Querybuilder[]
 }
 
+fun prepareIndexLanguageExample(collection: Collection) {
+    // tag::fts-index-language[]
+    collection.createIndex(
+        "overviewFTSIndex",
+        FullTextIndexConfigurationFactory.newConfig("overview", language = "en", ignoreAccents = true)
+    )
+    // end::fts-index-language[]
+}
+
 fun querySyntaxJsonExample(collection: Collection) {
-    // Example assumes Hotel class object defined elsewhere
-    // Build the query
-    val listQuery = QueryBuilder.select(SelectResult.all())
+    // tag::query-access-json[]
+    val query = QueryBuilder.select(
+        SelectResult.expression(Meta.id),
+        SelectResult.property("name"),
+        SelectResult.property("city"),
+        SelectResult.property("type")
+    )
         .from(DataSource.collection(collection))
 
-    // tag::query-access-json[]
-    // Uses Jackson JSON processor
-    val mapper = ObjectMapper()
-    val hotels = mutableListOf<Hotel>()
-
-    listQuery.execute().use { rs ->
+    query.execute().use { rs ->
         rs.forEach {
+            // Get the result as a JSON string
+            val json = it.toJSON()
 
-            // Get result as JSON string
-            val json = it.toJSON() // <.>
-
-            // Get Hashmap from JSON string
-            val dictFromJSONstring = mapper.readValue(json, HashMap::class.java) // <.>
-
-            // Use created hashmap
-            val hotelId = dictFromJSONstring["id"].toString() //
-            val hotelType = dictFromJSONstring["type"].toString()
-            val hotelname = dictFromJSONstring["name"].toString()
-
-            // Get custom object from JSON string
-            val thisHotel = mapper.readValue(json, Hotel::class.java) // <.>
-            hotels.add(thisHotel)
+            // Pass the string to an API that takes JSON
+            sendToWebService(json)
         }
     }
     // end::query-access-json[]
 }
+
+// Stands for your own code that takes a JSON string
+private fun sendToWebService(json: String) { }
 
 fun docsOnlyQuerySyntaxN1QL(thisDb: Database): List<Result> {
     // For Documentation -- N1QL Query using parameters
@@ -2551,6 +2591,7 @@ import com.couchbase.codesnippets.util.log
 import com.couchbase.lite.BasicAuthenticator
 import com.couchbase.lite.ClientCertificateAuthenticator
 import com.couchbase.lite.Collection
+import com.couchbase.lite.CollectionConfiguration
 import com.couchbase.lite.CollectionConfigurationFactory
 import com.couchbase.lite.CouchbaseLiteException
 import com.couchbase.lite.Database
@@ -2584,9 +2625,9 @@ class ReplicationExamples {
             // tag::p2p-act-rep-func[]
             // initialize the replicator configuration
             ReplicatorConfigurationFactory.newConfig(
-                target = URLEndpoint(URI("wss://listener.com:8954")), // <.>
+                collections = CollectionConfiguration.fromCollections(collections),
 
-                collections = mapOf(collections to null),
+                target = URLEndpoint(URI("wss://listener.com:8954")), // <.>
 
                 // tag::p2p-act-rep-config-type[]
                 // Set replicator type
@@ -2690,6 +2731,21 @@ class ReplicationExamples {
         // end::replication-custom-header[]
     }
 
+    fun bearerTokenAuthenticationExample(collections: Set<Collection>, idToken: String) {
+        // tag::bearer-token-authentication[]
+        // Create replicator (be sure to hold a reference somewhere that will prevent the Replicator from being GCed)
+        val repl = Replicator(
+            ReplicatorConfigurationFactory.newConfig(
+                target = URLEndpoint(URI("ws://localhost:4984/mydatabase")),
+                collections = mapOf(collections to null),
+                headers = mapOf("Authorization" to "Bearer $idToken")
+            )
+        )
+        repl.start()
+        thisReplicator = repl
+        // end::bearer-token-authentication[]
+    }
+
     fun testReplicationPushFilter(collections: Set<Collection>) {
         // tag::replication-push-filter[]
         val collectionConfig = CollectionConfigurationFactory.newConfig(
@@ -2784,10 +2840,30 @@ class ReplicationExamples {
         // tag::sgw-act-rep-initialize[]
         // initialize the replicator configuration
         val thisConfig = ReplicatorConfigurationFactory.newConfig(
-            target = URLEndpoint(URI("wss://10.0.2.2:8954/travel-sample")), // <.>
-            collections = mapOf(collections to null)
+            collections = CollectionConfiguration.fromCollections(collections),
+            target = URLEndpoint(URI("wss://10.0.2.2:8954/travel-sample")) // <.>
         )
         // end::sgw-act-rep-initialize[]
+    }
+
+    fun configureCollectionsExample(database: Database, targetEndpoint: URLEndpoint) {
+        // tag::configure-collections[]
+        // Create the collections, or get them if they already exist
+        val hotels = database.createCollection("hotels", "travel")
+        val bookings = database.createCollection("bookings", "travel")
+
+        // Sync all the hotels
+        val hotelsConfig = CollectionConfiguration(hotels)
+
+        // Sync the bookings, but do not push drafts
+        val bookingsConfig = CollectionConfiguration(bookings)
+            .setPushFilter { document, _ -> document.getString("status") != "draft" }
+
+        val config = ReplicatorConfigurationFactory.newConfig(
+            collections = setOf(hotelsConfig, bookingsConfig),
+            target = targetEndpoint
+        )
+        // end::configure-collections[]
     }
 
     fun p2pReplicatorStatusExample(repl: Replicator) {

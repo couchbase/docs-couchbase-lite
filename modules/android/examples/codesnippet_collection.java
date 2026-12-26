@@ -498,6 +498,7 @@ import com.couchbase.lite.Collection;
 import com.couchbase.lite.CouchbaseLiteException;
 import com.couchbase.lite.Database;
 import com.couchbase.lite.IndexBuilder;
+import com.couchbase.lite.ListenerToken;
 import com.couchbase.lite.Scope;
 import com.couchbase.lite.ValueIndexConfiguration;
 import com.couchbase.lite.ValueIndexItem;
@@ -562,6 +563,20 @@ public class CollectionExamples {
         }
         // end::scopes-manage-list[]
     }
+
+    // Listen for changes to the documents in a collection
+    public void listenForCollectionChanges(Collection collection) {
+        // tag::scopes-manage-change-listener[]
+        ListenerToken token = collection.addChangeListener(change -> {
+            for (String docId: change.getDocumentIDs()) {
+                Logger.log("Changed in " + change.getCollection().getName() + ": " + docId);
+            }
+        });
+
+        // When you no longer need the changes
+        token.remove();
+        // end::scopes-manage-change-listener[]
+    }
 }
 package com.couchbase.codesnippets;
 
@@ -587,6 +602,7 @@ import com.couchbase.codesnippets.utils.Logger;
 import com.couchbase.codesnippets.utils.Utils;
 import com.couchbase.lite.Blob;
 import com.couchbase.lite.Collection;
+import com.couchbase.lite.ConcurrencyControl;
 import com.couchbase.lite.Conflict;
 import com.couchbase.lite.ConflictResolver;
 import com.couchbase.lite.CouchbaseLiteException;
@@ -758,6 +774,30 @@ public class Examples {
         // end::update-document[]
     }
 
+    public void deleteDocumentExample(Collection collection) throws CouchbaseLiteException {
+        // tag::delete-document[]
+        Document document = collection.getDocument("task-001");
+        if (document != null) {
+            collection.delete(document);
+        }
+        // end::delete-document[]
+    }
+
+    public void deleteDocumentFailOnConflictExample(Collection collection) throws CouchbaseLiteException {
+        // tag::delete-document-concurrency[]
+        Document document = collection.getDocument("task-001");
+        if (document != null && !collection.delete(document, ConcurrencyControl.FAIL_ON_CONFLICT)) {
+            System.out.println("The document changed after it was read.");
+        }
+        // end::delete-document-concurrency[]
+    }
+
+    public void purgeDocumentExample(Collection collection) throws CouchbaseLiteException {
+        // tag::purge-document[]
+        collection.purge("task-001");
+        // end::purge-document[]
+    }
+
     public void typedAccessorsExample() {
         MutableDocument newTask = new MutableDocument();
 
@@ -871,7 +911,6 @@ public class Examples {
 
 
 @SuppressWarnings({"unused", "ConstantConditions"})
-// tag::predictive-model[]
 class ImageClassifierModel implements PredictiveModel {
     @Override
     public Dictionary predict(@NonNull Dictionary input) {
@@ -910,7 +949,6 @@ class TensorFlowModel {
         return null;
     }
 }
-// end::predictive-model[]
 
 @SuppressWarnings("unused")
 // tag::local-win-conflict-resolver[]
@@ -1865,21 +1903,17 @@ import com.couchbase.codesnippets.utils.Logger;
 import com.couchbase.lite.Blob;
 import com.couchbase.lite.Collection;
 import com.couchbase.lite.CouchbaseLiteException;
-import com.couchbase.lite.DataSource;
 import com.couchbase.lite.Database;
 import com.couchbase.lite.Dictionary;
 import com.couchbase.lite.Expression;
-import com.couchbase.lite.Function;
 import com.couchbase.lite.IndexBuilder;
 import com.couchbase.lite.MutableDictionary;
-import com.couchbase.lite.PredictionFunction;
 import com.couchbase.lite.PredictiveIndex;
 import com.couchbase.lite.PredictiveModel;
 import com.couchbase.lite.Query;
-import com.couchbase.lite.QueryBuilder;
+import com.couchbase.lite.Result;
 import com.couchbase.lite.ResultSet;
-import com.couchbase.lite.SelectResult;
-import com.couchbase.lite.ValueIndexItem;
+import com.couchbase.lite.ValueIndexConfiguration;
 
 
 @SuppressWarnings({"unused", "ConstantConditions"})
@@ -1917,7 +1951,7 @@ public class PredictiveQueryExamples {
         // tag::predictive-query-value-index[]
         collection.createIndex(
             "value-index-image-classifier",
-            IndexBuilder.valueIndex(ValueIndexItem.expression(Expression.property("label"))));
+            new ValueIndexConfiguration("prediction(ImageClassifier, {\"photo\": photo}).label"));
         // end::predictive-query-value-index[]
 
         // tag::unregister-model[]
@@ -1928,7 +1962,7 @@ public class PredictiveQueryExamples {
     public void predictiveIndexExamples(Collection collection) throws CouchbaseLiteException {
         // tag::predictive-query-predictive-index[]
         Map<String, Object> inputMap = new HashMap<>();
-        inputMap.put("numbers", Expression.property("photo"));
+        inputMap.put("photo", Expression.property("photo"));
         Expression input = Expression.map(inputMap);
 
         PredictiveIndex index = IndexBuilder.predictiveIndex("ImageClassifier", input, null);
@@ -1936,22 +1970,18 @@ public class PredictiveQueryExamples {
         // end::predictive-query-predictive-index[]
     }
 
-    public void predictiveQueryExamples(Collection collection) throws CouchbaseLiteException {
+    public void predictiveQueryExamples(Database database) throws CouchbaseLiteException {
         // tag::predictive-query[]
-        Map<String, Object> inputProperties = new HashMap<>();
-        inputProperties.put("photo", Expression.property("photo"));
-        Expression input = Expression.map(inputProperties);
-        PredictionFunction prediction = Function.prediction("ImageClassifier", input); // <1>
+        Query query = database.createQuery(
+            "SELECT META().id"
+                + " FROM _default.images"
+                + " WHERE prediction(ImageClassifier, {\"photo\": photo}).label = \"car\""
+                + " AND prediction(ImageClassifier, {\"photo\": photo}).probability >= 0.8");
 
-        Query query = QueryBuilder
-            .select(SelectResult.all())
-            .from(DataSource.collection(collection))
-            .where(Expression.property("label").equalTo(Expression.string("car"))
-                .and(prediction.propertyPath("probability").greaterThanOrEqualTo(Expression.doubleValue(0.8))));
-
-        // Run the query.
-        try (ResultSet result = query.execute()) {
-            Logger.log("Number of rows: " + result.allResults().size());
+        try (ResultSet results = query.execute()) {
+            for (Result result: results) {
+                Logger.log("document id: " + result.getString(0));
+            }
         }
         // end::predictive-query[]
     }
@@ -1979,8 +2009,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.jetbrains.annotations.NotNull;
 
 import com.couchbase.codesnippets.utils.Logger;
@@ -2493,7 +2521,7 @@ public class QueryExamples {
 
     public void prepareIndexExample(Collection collection) throws CouchbaseLiteException {
         // tag::fts-index[]
-        FullTextIndexConfiguration config = new FullTextIndexConfiguration("Overview").ignoreAccents(false);
+        FullTextIndexConfiguration config = new FullTextIndexConfiguration("overview").ignoreAccents(false);
         collection.createIndex("overviewFTSIndex", config);
         // end::fts-index[]
     }
@@ -2502,7 +2530,7 @@ public class QueryExamples {
         // tag::fts-index_Querybuilder[]
         collection.createIndex(
             "overviewFTSIndex",
-            IndexBuilder.fullTextIndex(FullTextIndexItem.property("overviewFTSIndex")).ignoreAccents(false));
+            IndexBuilder.fullTextIndex(FullTextIndexItem.property("overview")).ignoreAccents(false));
         // end::fts-index_Querybuilder[]
     }
 
@@ -2554,33 +2582,39 @@ public class QueryExamples {
         // end::fts-query_Querybuilder[]
     }
 
+    public void prepareIndexLanguageExample(Collection collection) throws CouchbaseLiteException {
+        // tag::fts-index-language[]
+        FullTextIndexConfiguration config = new FullTextIndexConfiguration("overview")
+            .setLanguage("en")
+            .ignoreAccents(true);
+        collection.createIndex("overviewFTSIndex", config);
+        // end::fts-index-language[]
+    }
+
     public void querySyntaxJsonExample(@NotNull Collection collection)
-        throws CouchbaseLiteException, JsonProcessingException {
-        // Example assumes Hotel class object defined elsewhere
-        Query listQuery = QueryBuilder.select(SelectResult.all())
+        throws CouchbaseLiteException {
+        // tag::query-access-json[]
+        Query query = QueryBuilder.select(
+                SelectResult.expression(Meta.id),
+                SelectResult.property("name"),
+                SelectResult.property("city"),
+                SelectResult.property("type"))
             .from(DataSource.collection(collection));
 
-        // tag::query-access-json[]
-        // Uses Jackson JSON processor
-        ObjectMapper mapper = new ObjectMapper();
-        List<Hotel> hotels = new ArrayList<>();
-
-        try (ResultSet rs = listQuery.execute()) {
+        try (ResultSet rs = query.execute()) {
             for (Result result: rs) {
+                // Get the result as a JSON string
                 String json = result.toJSON();
-                Map<String, String> dictFromJSONstring = mapper.readValue(json, HashMap.class);
 
-                String hotelId = dictFromJSONstring.get("id");
-                String hotelType = dictFromJSONstring.get("type");
-                String hotelname = dictFromJSONstring.get("name");
-
-                // Get custom object from JSON string
-                Hotel thisHotel = mapper.readValue(json, Hotel.class);
-                hotels.add(thisHotel);
+                // Pass the string to an API that takes JSON
+                sendToWebService(json);
             }
         }
         // end::query-access-json[]
     }
+
+    // Stands for your own code that takes a JSON string
+    private void sendToWebService(String json) { }
 
     public List<Map<String, Object>> docsOnlyQuerySyntaxN1QL(Database thisDb) throws CouchbaseLiteException {
         // For Documentation -- N1QL Query using parameters
@@ -2656,6 +2690,7 @@ import java.net.URISyntaxException;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -2695,8 +2730,10 @@ public class ReplicationExamples {
 
             // tag::p2p-act-rep-func[]
             // initialize the replicator configuration
-            new ReplicatorConfiguration(new URLEndpoint(new URI("wss://listener.com:8954"))) // <.>
-                .addCollections(collections, null)
+            new ReplicatorConfiguration(
+                CollectionConfiguration.fromCollections(collections),
+                new URLEndpoint(new URI("wss://listener.com:8954"))
+            ) // <.>
 
                 // tag::p2p-act-rep-config-type[]
                 // Set replicator type
@@ -2827,6 +2864,26 @@ public class ReplicationExamples {
         // end::replication-custom-header[]
     }
 
+    public void bearerTokenAuthenticationExample(
+        Set<Collection> collections,
+        CollectionConfiguration collectionConfig,
+        String idToken)
+        throws URISyntaxException {
+        // tag::bearer-token-authentication[]
+        Map<String, String> headers = new HashMap<>();
+        headers.put("Authorization", "Bearer " + idToken);
+
+        // Create replicator (be sure to hold a reference somewhere that will prevent the Replicator from being GCed)
+        Replicator repl = new Replicator(
+            new ReplicatorConfiguration(new URLEndpoint(new URI("ws://localhost:4984/mydatabase")))
+                .addCollections(collections, collectionConfig)
+                .setHeaders(headers));
+
+        repl.start();
+        thisReplicator = repl;
+        // end::bearer-token-authentication[]
+    }
+
     public void replicationPushFilterExample(Set<Collection> collections) throws URISyntaxException {
         // tag::replication-push-filter[]
         CollectionConfiguration collectionConfig = new CollectionConfiguration()
@@ -2908,11 +2965,32 @@ public class ReplicationExamples {
         // tag::sgw-act-rep-initialize[]
         // initialize the replicator configuration
         ReplicatorConfiguration thisConfig = new ReplicatorConfiguration(
-            new URLEndpoint(new URI("wss://10.0.2.2:8954/travel-sample"))) // <.>
-            .addCollections(collections, null);
+            CollectionConfiguration.fromCollections(collections),
+            new URLEndpoint(new URI("wss://10.0.2.2:8954/travel-sample"))
+        ); // <.>
         // end::sgw-act-rep-initialize[]
     }
 
+
+    public void configureCollectionsExample(Database database, URLEndpoint targetEndpoint)
+        throws CouchbaseLiteException {
+        // tag::configure-collections[]
+        // Create the collections, or get them if they already exist
+        Collection hotels = database.createCollection("hotels", "travel");
+        Collection bookings = database.createCollection("bookings", "travel");
+
+        // Sync all the hotels
+        CollectionConfiguration hotelsConfig = new CollectionConfiguration(hotels);
+
+        // Sync the bookings, but do not push drafts
+        CollectionConfiguration bookingsConfig = new CollectionConfiguration(bookings)
+            .setPushFilter((document, flags) -> !"draft".equals(document.getString("status")));
+
+        ReplicatorConfiguration config = new ReplicatorConfiguration(
+            Arrays.asList(hotelsConfig, bookingsConfig),
+            targetEndpoint);
+        // end::configure-collections[]
+    }
 
     public void p2pReplicatorStatusExample(Replicator repl) {
         // tag::p2p-act-rep-status[]

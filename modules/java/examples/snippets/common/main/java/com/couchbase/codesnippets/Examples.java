@@ -18,10 +18,10 @@ import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
-import com.couchbase.codesnippets.utils.Logger;
 import com.couchbase.codesnippets.utils.Utils;
 import com.couchbase.lite.Blob;
 import com.couchbase.lite.Collection;
+import com.couchbase.lite.ConcurrencyControl;
 import com.couchbase.lite.Conflict;
 import com.couchbase.lite.ConflictResolver;
 import com.couchbase.lite.CouchbaseLiteException;
@@ -194,10 +194,33 @@ public class Examples {
         // end::update-document[]
     }
 
-    public void typedAccessorsExample() {
-        MutableDocument newTask = new MutableDocument();
+    public void deleteDocumentExample(Collection collection) throws CouchbaseLiteException {
+        // tag::delete-document[]
+        Document document = collection.getDocument("task-001");
+        if (document != null) {
+            collection.delete(document);
+        }
+        // end::delete-document[]
+    }
 
+    public void deleteDocumentFailOnConflictExample(Collection collection) throws CouchbaseLiteException {
+        // tag::delete-document-concurrency[]
+        Document document = collection.getDocument("task-001");
+        if (document != null && !collection.delete(document, ConcurrencyControl.FAIL_ON_CONFLICT)) {
+            System.out.println("The document changed after it was read.");
+        }
+        // end::delete-document-concurrency[]
+    }
+
+    public void purgeDocumentExample(Collection collection) throws CouchbaseLiteException {
+        // tag::purge-document[]
+        collection.purge("task-001");
+        // end::purge-document[]
+    }
+
+    public void typedAccessorsExample() {
         // tag::date-getter[]
+        MutableDocument newTask = new MutableDocument();
         newTask.setValue("createdAt", new Date());
         Date date = newTask.getDate("createdAt");
         // end::date-getter[]
@@ -244,11 +267,11 @@ public class Examples {
                 try {
                     Document doc = collection.getDocument(docId);
                     if (doc != null) {
-                        Logger.log("Status: " + doc.getString("verified_account"));
+                        System.out.println("Status: " + doc.getString("verified_account"));
                     }
                 }
                 catch (CouchbaseLiteException e) {
-                    Logger.log("Failed getting doc : " + docId);
+                    System.out.println("Failed getting doc : " + docId);
                 }
             });
         // end::document-listener[]
@@ -307,7 +330,6 @@ public class Examples {
 
 
 @SuppressWarnings({"unused", "ConstantConditions"})
-// tag::predictive-model[]
 class ImageClassifierModel implements PredictiveModel {
     @Override
     public Dictionary predict(@NonNull Dictionary input) {
@@ -346,7 +368,6 @@ class TensorFlowModel {
         return null;
     }
 }
-// end::predictive-model[]
 
 @SuppressWarnings("unused")
 // tag::local-win-conflict-resolver[]

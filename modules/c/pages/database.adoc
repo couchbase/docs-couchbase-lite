@@ -55,7 +55,7 @@ end note
 
 note right of db
 
-  One database per application
+  One or more databases per application
 
 end note
 
@@ -158,6 +158,8 @@ Just pass in a database name and optionally a https://docs.couchbase.com/mobile/
 
 Things to watch for include:
 
+* If more than one user signs in to your app on the same device, create a database for each user.
+See xref:c:replication.adoc#multiple-users[Multiple Users on One Device].
 * If the named database does not exist in the specified, or default, location then a new one is created
 * The database is created in a default location unless you  specify a directory for it -- see: https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-c}{empty}/couchbase-lite-c/C/html/struct_c_b_l_database_configuration.html[DatabaseConfiguration] and https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-c}{empty}/couchbase-lite-c/C/html/struct_c_b_l_database_configuration.html#a844a5e7d02dd4ceb072dff39c7e88591[CBLDatabaseConfiguration.directory()]
 +

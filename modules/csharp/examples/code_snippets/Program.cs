@@ -484,6 +484,23 @@ namespace api_walkthrough
             // end::scopes-manage-list[]
         }
 
+        private static void CollectionChangeListener()
+        {
+            var collection = _Database.GetDefaultCollection();
+
+            // tag::scopes-manage-change-listener[]
+            var token = collection.AddChangeListener((_, args) =>
+            {
+                foreach (var id in args.DocumentIDs) {
+                    Console.WriteLine($"Changed in {args.Collection.Name}: {id}");
+                }
+            });
+
+            // When you no longer need the changes
+            token.Remove();
+            // end::scopes-manage-change-listener[]
+        }
+
         private static void ChangeLogging()
         {
             // tag::logging[]
@@ -545,6 +562,45 @@ namespace api_walkthrough
             mutableDoc.SetString("name", "apples");
             collection.Save(mutableDoc);
             // end::update-document[]
+        }
+
+        private static void DeleteDocument()
+        {
+            var collection = Database!.GetDefaultCollection();
+
+            // tag::delete-document[]
+            using (var document = collection.GetDocument("task-001"))
+            {
+                if (document != null)
+                {
+                    collection.Delete(document);
+                }
+            }
+            // end::delete-document[]
+        }
+
+        private static void DeleteDocumentFailOnConflict()
+        {
+            var collection = Database!.GetDefaultCollection();
+
+            // tag::delete-document-concurrency[]
+            using (var document = collection.GetDocument("task-001"))
+            {
+                if (document != null && !collection.Delete(document, ConcurrencyControl.FailOnConflict))
+                {
+                    Console.WriteLine("The document changed after it was read.");
+                }
+            }
+            // end::delete-document-concurrency[]
+        }
+
+        private static void PurgeDocument()
+        {
+            var collection = Database!.GetDefaultCollection();
+
+            // tag::purge-document[]
+            collection.Purge("task-001");
+            // end::purge-document[]
         }
 
         private static void UseTypedAccessors()
@@ -1030,6 +1086,16 @@ namespace api_walkthrough
             // end::fts-query_Querybuilder[]
         }
 
+        private static void CreateFullTextIndexLanguage()
+        {
+            var collection = _Database.GetDefaultCollection();
+
+            // tag::fts-index-language[]
+            var config = new FullTextIndexConfiguration(new[] { "overview" }, ignoreAccents: true, locale: "en");
+            collection.CreateIndex("overviewFTSIndex", config);
+            // end::fts-index-language[]
+        }
+
         private static void StartReplication()
         {
             var collection = _Database.GetDefaultCollection();
@@ -1305,6 +1371,25 @@ namespace api_walkthrough
             // end::replication-custom-header[]
         }
 
+        private static void BearerTokenAuthentication(string idToken)
+        {
+            var collection = _Database.GetDefaultCollection();
+
+            // tag::bearer-token-authentication[]
+            var url = new Uri("ws://localhost:4984/mydatabase");
+            var target = new URLEndpoint(url);
+            var config = new ReplicatorConfiguration(target);
+            config.AddCollection(collection);
+            config.Headers = new Dictionary<string, string>
+            {
+                ["Authorization"] = $"Bearer {idToken}"
+            };
+
+            var replicator = new Replicator(config);
+            replicator.Start();
+            // end::bearer-token-authentication[]
+        }
+
         private static void PushWithFilter(Database database)
         {
             var collection = _Database.GetDefaultCollection();
@@ -1402,8 +1487,8 @@ namespace api_walkthrough
                 // end::register-model[]
 
                 // tag::predictive-query-value-index[]
-                var index = IndexBuilder.ValueIndex(ValueIndexItem.Property("label"));
-                collection.CreateIndex("value-index-image-classifier", index);
+                var config = new ValueIndexConfiguration("prediction(ImageClassifier, {\"photo\": photo}).label");
+                collection.CreateIndex("value-index-image-classifier", config);
                 // end::predictive-query-value-index[]
 
                 // tag::unregister-model[]
@@ -1431,21 +1516,18 @@ namespace api_walkthrough
         private static void DoPredictiveQuery()
         {
             using (var database = new Database("mydb")) {
-                var collection = database.GetDefaultCollection();
                 // tag::predictive-query[]
-                var input = Expression.Dictionary(new Dictionary<string, object>
-                {
-                    ["photo"] = Expression.Property("photo")
-                });
-                var prediction = Function.Prediction("ImageClassifier", input); // <1>
+                var sql = """
+                          SELECT META().id
+                          FROM _default.images
+                          WHERE prediction(ImageClassifier, {"photo": photo}).label = "car"
+                            AND prediction(ImageClassifier, {"photo": photo}).probability >= 0.8
+                          """;
+                using var query = database.CreateQuery(sql);
 
-                using var query = QueryBuilder.Select(SelectResult.All())
-                    .From(DataSource.Collection(collection))
-                    .Where(prediction.Property("label").EqualTo(Expression.String("car"))
-                        .And(prediction.Property("probability").GreaterThanOrEqualTo(Expression.Double(0.8))));
-
-                var result = query.Execute();
-                Console.WriteLine($"Number of rows: {result.Count()}");
+                foreach (var result in query.Execute()) {
+                    Console.WriteLine($"document id: {result.GetString(0)}");
+                }
                 // end::predictive-query[]
             }
         }
@@ -1511,34 +1593,32 @@ namespace api_walkthrough
                 }
             }
             // end::query-access-all[]
+        }
+
+        public void testQueryAccessJson()
+        {
+            var collection = _Database.GetDefaultCollection();
 
             // tag::query-access-json[]
+            var query = QueryBuilder
+                .Select(SelectResult.Expression(Meta.ID),
+                    SelectResult.Property("name"),
+                    SelectResult.Property("city"),
+                    SelectResult.Property("type"))
+                .From(DataSource.Collection(collection));
+
             foreach (var result in query.Execute()) {
+                // Get the result as a JSON string
+                var json = result.ToJSON();
 
-                // get the result into a JSON String
-                var docJSONString = result.ToJSON();
-
-                // Get a native dictionary object using the JSON string
-                var dictFromJSONstring =
-                      JsonConvert.
-                        DeserializeObject<Dictionary<string, object>>
-                          (docJSONString);
-
-                // use the created dictionary
-                if (dictFromJSONstring != null) {
-                    var docID = dictFromJSONstring["id"].ToString();
-                    var docName = dictFromJSONstring["name"].ToString();
-                    var docCity = dictFromJSONstring["city"].ToString();
-                    var docType = dictFromJSONstring["type"].ToString();
-                }
-
-                //Get a custom object using the JSON string
-                Hotel hotel =
-                    JsonConvert.DeserializeObject<Hotel>(docJSONString);
-
-            } 
+                // Pass the string to an API that takes JSON
+                SendToWebService(json);
+            }
             // end::query-access-json[]
         }
+
+        // Stands for your own code that takes a JSON string
+        private static void SendToWebService(string json) { }
 
         public void testQuerySyntaxProps()
         {
@@ -2601,6 +2681,30 @@ public class MyClass
         // Add collections to the config now
 
         // end::sgw-act-rep-initialize[]
+    }
+
+    public void ConfigureCollections()
+    {
+        var database = Database;
+        var targetEndpoint = new URLEndpoint(new Uri("wss://10.0.2.2:4984/travel-sample"));
+
+        // tag::configure-collections[]
+        // Create the collections, or get them if they already exist
+        var hotels = database.CreateCollection("hotels", "travel");
+        var bookings = database.CreateCollection("bookings", "travel");
+
+        var config = new ReplicatorConfiguration(targetEndpoint);
+
+        // Sync all the hotels
+        config.AddCollection(hotels);
+
+        // Sync the bookings, but do not push drafts
+        var bookingsConfig = new CollectionConfiguration
+        {
+            PushFilter = (document, flags) => document.GetString("status") != "draft"
+        };
+        config.AddCollection(bookings, bookingsConfig);
+        // end::configure-collections[]
     }
 
     // tag::custom-logger

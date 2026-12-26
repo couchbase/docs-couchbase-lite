@@ -43,13 +43,14 @@ Kotlin - Enterprise::
 +
 --
 . Create a Kotlin Android app project in Android Studio
-. Add Couchbase Lite as a dependency in your app-level `build.gradle` +
-`implementation 'com.couchbase.lite:couchbase-lite-android-ee-ktx:{major}.{minor}.{maintenance-android}{empty}'`
-. Add the following _maven_ repo to your repositories (in `build.gradle` or `settings.gradle` as required +
-`https://mobile.maven.couchbase.com/maven2/dev/`
-.. If you want to use Vector Search, add the Couchbase Lite Vector Search dependency for architectures other than `x86_64`: `com.couchbase.lite:couchbase-lite-java-vector-search-arm64-{vs-major}.{vs-minor}.{vs-maintenance-android}{empty}`
-... For `x86_64` architectures: `com.couchbase.lite:couchbase-lite-android-vector-search-x86_64-{vs-major}.{vs-minor}.{vs-maintenance-android}{empty}`
-.. You must then use `CouchbaseLite.enableVectorSearch();` to enable the vector search extension.
+. Add Couchbase Lite as a dependency in your app-level `build.gradle.kts` +
+`implementation("com.couchbase.lite:couchbase-lite-android-ee-ktx:{major}.{minor}.{maintenance-android}{empty}")`
+. Add the following Maven repository to `repositories` in `settings.gradle.kts`.
+Gradle downloads Couchbase{nbsp}Lite from this address when you build the project: +
+`\https://mobile.maven.couchbase.com/maven2/dev/`
+.. If you want to use Vector Search, add the Couchbase Lite Vector Search dependency to your app-level `build.gradle.kts`, for architectures other than `x86_64`: `implementation("com.couchbase.lite:couchbase-lite-android-vector-search-arm64:{vs-version-android}")`
+... For `x86_64` architectures: `implementation("com.couchbase.lite:couchbase-lite-android-vector-search-x86_64:{vs-version-android}")`
+.. You must then use `CouchbaseLite.enableVectorSearch()` to enable the vector search extension, after you call `CouchbaseLite.init(context)`.
 . Build the project and it will pull Couchbase Lite down.
 --
 
@@ -57,9 +58,9 @@ Kotlin - Community::
 +
 --
 . Create a Kotlin Android app project in Android Studio
-. Add Couchbase Lite as a dependency in your app-level `build.gradle` +
-`implementation 'com.couchbase.lite:couchbase-lite-android-ktx:{major}.{minor}.{maintenance-android}{empty}'`
-. Check you have `mavenCentral()` in `repositories` (or in `settings.gradle`)
+. Add Couchbase Lite as a dependency in your app-level `build.gradle.kts` +
+`implementation("com.couchbase.lite:couchbase-lite-android-ktx:{major}.{minor}.{maintenance-android}{empty}")`
+. Check you have `mavenCentral()` in `repositories` in `settings.gradle.kts`
 . Build the project and it will pull Couchbase Lite down.
 --
 
@@ -69,11 +70,12 @@ Java - Enterprise::
 . Create a Java Android app project in Android Studio
 . Add Couchbase Lite as a dependency in your app-level `build.gradle` +
 `implementation 'com.couchbase.lite:couchbase-lite-android-ee:{major}.{minor}.{maintenance-android}{empty}'`
-. Add the following _maven_ repo to your repositories (in `build.gradle` or `settings.gradle` as required +
-`https://mobile.maven.couchbase.com/maven2/dev/`
-.. If you want to use Vector Search, add the Couchbase Lite Vector Search dependency for architectures other than `x86_64`: `com.couchbase.lite:couchbase-lite-java-vector-search-arm64-{vs-major}.{vs-minor}.{vs-maintenance-android}{empty}`
-... For `x86_64` architectures: `com.couchbase.lite:couchbase-lite-android-vector-search-x86_64-{vs-major}.{vs-minor}.{vs-maintenance-android}{empty}`
-.. You must then use `CouchbaseLite.enableVectorSearch();` to enable the vector search extension.
+. Add the following Maven repository to `repositories` in `build.gradle` or `settings.gradle`.
+Gradle downloads Couchbase{nbsp}Lite from this address when you build the project: +
+`\https://mobile.maven.couchbase.com/maven2/dev/`
+.. If you want to use Vector Search, add the Couchbase Lite Vector Search dependency for architectures other than `x86_64`: `com.couchbase.lite:couchbase-lite-android-vector-search-arm64:{vs-version-android}`
+... For `x86_64` architectures: `com.couchbase.lite:couchbase-lite-android-vector-search-x86_64:{vs-version-android}`
+.. You must then use `CouchbaseLite.enableVectorSearch();` to enable the vector search extension, after you call `CouchbaseLite.init(context)`.
 . Build the project and it will pull Couchbase Lite down.
 --
 
@@ -90,7 +92,7 @@ Java - Community::
 That's it!
 You''re all set to begin developing powerful Couchbase Lite applications.
 
-Now, try the xref:android:gs-build.adoc[Getting Started] application, which demonstrates use of key CRUD functionality.
+Now write your first code in the xref:android:gs-five-minutes.adoc[Quick Start], or read the annotated xref:android:gs-build.adoc[Getting Started App], which shows how to create, read, update, and query documents.
 =====
 
 ****
@@ -103,7 +105,10 @@ More detailed instructions on getting up and running with Couchbase Lite for And
 
 NOTE: The Kotlin download also includes the Java version of Couchbase Lite for Android, along with the other dependencies.
 
-Create or open an existing Android Studio project and include the following entries in the app-level `build.gradle` file (typically in the *app* folder).
+Create or open an existing Android Studio project, and add the following entries to its Gradle build files.
+
+The examples are for Kotlin build files: `settings.gradle.kts` in the project folder, and the app-level `build.gradle.kts` (typically in the *app* folder).
+If your project has Groovy build files, add the same entries to `settings.gradle` and the app-level `build.gradle`, using the Groovy syntax shown in <<java-step-by-step-install>>.
 
 [tabs]
 =====
@@ -112,45 +117,25 @@ Create or open an existing Android Studio project and include the following entr
 Enterprise Edition::
 +
 --
-. Include the following in the `android {}` section:
+. In `settings.gradle.kts`, add the Couchbase repository to `repositories`:
 +
-[source,groovy, subs="attributes+"]
+[source,kotlin]
 ----
-
-android {
-// Required only if your project has some Kotlin source code
-  kotlinOptions { jvmTarget = 1.8}
-
-  compileOptions {
-      targetCompatibility 1.8
-      sourceCompatibility 1.8
-  }
-
-//   ... other section content as required by user
-}
-
-----
-
-. Include the following in the `repositories {}` section:
-+
-[source,groovy]
-----
-repositories {
-  maven { url 'https://mobile.maven.couchbase.com/maven2/dev/' }
-
-//   ... other section content as required by user
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven { url = uri("https://mobile.maven.couchbase.com/maven2/dev/") }
+    }
 }
 ----
 
-. Include the following in the `dependencies{}` section:
+. In the app-level `build.gradle.kts`, add _Couchbase{nbsp}Lite_ to `dependencies`:
 +
 [source,kotlin, subs="attributes+"]
 ----
 dependencies {
-
-  implementation 'com.couchbase.lite:couchbase-lite-android-ee-ktx:{major}.{minor}.{maintenance-android}{empty}'
-
-//   ... other section content as required by user
+    implementation("com.couchbase.lite:couchbase-lite-android-ee-ktx:{major}.{minor}.{maintenance-android}{empty}")
 }
 ----
 --
@@ -159,47 +144,26 @@ dependencies {
 Community Edition::
 +
 --
-. Set the Java Version, include the following in the `android {}` section:
+. In `settings.gradle.kts`, check that `repositories` includes `mavenCentral()`:
 +
-[source,kotlin, subs="attributes+"]
+[source,kotlin]
 ----
-android {
-  compileOptions {
-      sourceCompatibility JavaVersion.VERSION_1_8
-      targetCompatibility JavaVersion.VERSION_1_8
-  }
-//   ... other section content as required by user
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+    }
 }
-
 ----
 
-. Ensure your `repositories` section includes `mavencentral()`
-+
-[source,kotlin, subs="attributes+"]
-----
-
-repositories {
-
-  mavenCentral()
-
-  //   ... other section content as required by user
-}
-
-----
-
-. Add _Couchbase{nbsp}Lite_ to the `dependencies{}` section:
+. In the app-level `build.gradle.kts`, add _Couchbase{nbsp}Lite_ to `dependencies`:
 +
 [source,kotlin, subs="attributes+"]
 ----
 dependencies {
-
-  implementation "com.couchbase.lite:couchbase-lite-android-ktx:{major}.{minor}.{maintenance-android}{empty}"
-
-//   ... other section content as required by user
+    implementation("com.couchbase.lite:couchbase-lite-android-ktx:{major}.{minor}.{maintenance-android}{empty}")
 }
-
 ----
-
 --
 
 
@@ -212,7 +176,7 @@ You can get set up with the Vector Search Extension for Android (Kotlin) by foll
 
 NOTE: The Kotlin download also includes the Java version of Couchbase Lite for Android, along with the other dependencies.
 
-Create or open an existing Android Studio project and include the following entries in the app-level `build.gradle` file (typically in the *app* folder).
+Create or open an existing Android Studio project, and add the following entries to its Gradle build files.
 
 [IMPORTANT]
 --
@@ -224,70 +188,51 @@ The Vector Search extension is an *Enterprise-only* feature.
 [#installing-the-vector-search-extension]
 === Installing the Vector Search Extension
 
-. Include the following in the `android {}` section:
+. In `settings.gradle.kts`, add the Couchbase repository to `repositories`:
 +
-[source,groovy, subs="attributes+"]
+[source,kotlin]
 ----
-
-android {
-// Required only if your project has some Kotlin source code
-  kotlinOptions { jvmTarget = 1.8}
-
-  compileOptions {
-      targetCompatibility 1.8
-      sourceCompatibility 1.8
-  }
-
-//   ... other section content as required by user
-}
-
-----
-
-. Include the following in the `repositories {}` section:
-+
-[source,groovy]
-----
-repositories {
-  maven { url 'https://mobile.maven.couchbase.com/maven2/dev/' }
-  google()
-  mavenCentral()
-//   ... other section content as required by user
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven { url = uri("https://mobile.maven.couchbase.com/maven2/dev/") }
+    }
 }
 ----
 
-. For architectures other than x86_64:
+. In the app-level `build.gradle.kts`, add the following to `dependencies`, for architectures other than x86_64:
 +
 [source,kotlin, subs="attributes+"]
 ----
 dependencies {
+    implementation("com.couchbase.lite:couchbase-lite-android-ee-ktx:{major}.{minor}.{maintenance-android}{empty}")
 
-  implementation 'com.couchbase.lite:couchbase-lite-android-ee-ktx:{major}.{minor}.{maintenance-android}{empty}'
-
-  // All standard 64-bit ARM architectures
-  implementation 'com.couchbase.lite:couchbase-lite-android-vector-search-arm64-{vs-major}.{vs-minor}.{vs-maintenance-android}{empty}'
-
-//   ... other section content as required by user
+    // All standard 64-bit ARM architectures
+    implementation("com.couchbase.lite:couchbase-lite-android-vector-search-arm64:{vs-version-android}")
 }
 ----
 +
-.. For x86_64 architectures:
+.. For x86_64 architectures, add the following instead:
 +
 [source,kotlin, subs="attributes+"]
 ----
 dependencies {
+    implementation("com.couchbase.lite:couchbase-lite-android-ee-ktx:{major}.{minor}.{maintenance-android}{empty}")
 
-  implementation 'com.couchbase.lite:couchbase-lite-android-ee-ktx:{major}.{minor}.{maintenance-android}{empty}'
-
-  implementation 'com.couchbase.lite:couchbase-lite-android-vector-search-x86_64-{vs-major}.{vs-minor}.{vs-maintenance-android}{empty}'
-
-//   ... other section content as required by user
+    implementation("com.couchbase.lite:couchbase-lite-android-vector-search-x86_64:{vs-version-android}")
 }
 ----
 
-. To activate the extension, the snippet below is required:
-[source,java, subs="attributes+"]
+. To activate the extension, add the following to your app code, after the call to `CouchbaseLite.init(context)`:
++
+[source,kotlin]
 ----
-include::java:example$snippets/common/main/java/com/couchbase/codesnippets/VectorSearchExamples.java[tags=vs-setup-packaging]
+try {
+    CouchbaseLite.enableVectorSearch()
+} catch (e: CouchbaseLiteException) {
+    throw IllegalStateException("Could not enable vector search", e)
+}
 ----
 
 [#java-step-by-step-install]
@@ -461,7 +406,7 @@ dependencies {
   implementation 'com.couchbase.lite:couchbase-lite-android-ee-ktx:{major}.{minor}.{maintenance-android}{empty}'
 
   // All standard 64-bit ARM architectures
-  implementation 'com.couchbase.lite:couchbase-lite-android-vector-search-arm64-{vs-major}.{vs-minor}.{vs-maintenance-android}{empty}'
+  implementation 'com.couchbase.lite:couchbase-lite-android-vector-search-arm64:{vs-version-android}'
 
 //   ... other section content as required by user
 }
@@ -475,18 +420,24 @@ dependencies {
 
   implementation 'com.couchbase.lite:couchbase-lite-android-ee-ktx:{major}.{minor}.{maintenance-android}{empty}'
 
-  implementation 'com.couchbase.lite:couchbase-lite-android-vector-search-x86_64-1.0.0-{vs-major}.{vs-minor}.{vs-maintenance-android}{empty}'
+  implementation 'com.couchbase.lite:couchbase-lite-android-vector-search-x86_64:{vs-version-android}'
 
 //   ... other section content as required by user
 }
 ----
 +
-. To activate the extension, the snippet below is required:
+. To activate the extension, add the following to your app code, after the call to `CouchbaseLite.init(context)`:
 +
 [source,java, subs="attributes+"]
 ----
 include::java:example$snippets/common/main/java/com/couchbase/codesnippets/VectorSearchExamples.java[tags=vs-setup-packaging]
 ----
+
+
+[#minification]
+== Minification
+
+The Couchbase{nbsp}Lite library includes the R8 and ProGuard rules it needs, so you can enable minification in your app as usual.
 
 
 [#related-content]
@@ -500,7 +451,9 @@ include::java:example$snippets/common/main/java/com/couchbase/codesnippets/Vecto
 .How to . . .
 * xref:android:gs-prereqs.adoc[Prerequisites]
 * xref:android:gs-install.adoc[Install]
-* xref:android:gs-build.adoc[Build and Run]
+* xref:android:gs-five-minutes.adoc[Quick Start]
+* xref:android:tutorial-cloud-sync.adoc[Add Cloud Sync]
+* xref:android:gs-build.adoc[Getting Started App]
 
 
 .

@@ -1,0 +1,217 @@
+= Predictive Query
+:page-edition: Enterprise
+:page-role:
+:description: Call a machine learning model from a {sqlpp} query, and index the results.
+:keywords: machine learning, ML, prediction, predictive index, Core ML, swift, ios, macos
+
+[abstract]
+{description}
+
+.Enterprise Edition only
+IMPORTANT: Predictive Query is an https://www.couchbase.com/products/editions[Enterprise Edition] feature.
+
+Predictive Query enables Couchbase Lite queries to use machine learning.
+The `prediction()` function passes document data, such as properties or blobs, to a trained ML model, and returns the model's result to the query.
+
+For example, an image classifier model takes a picture as input, and outputs a label with its probability.
+
+image::ROOT:predictive-diagram.png[An image classifier model takes a picture and returns a label and a probability]
+
+To run a predictive query:
+
+. <<integrate-the-model>>
+. <<register-the-model>>
+. <<run-a-prediction-query>>
+. <<create-an-index>> (optional)
+. <<deregister-the-model>>, when your app no longer needs it
+
+
+[#integrate-the-model]
+== Integrate the Model
+
+To integrate a model with Couchbase Lite, implement the `predict()` function of the `PredictiveModel` protocol.
+
+.Integrating a predictive model
+[#int-pred-model]
+====
+
+[source, swift]
+----
+include::swift:example$code_snippets/SampleCodeTest.swift[tags="predictive-model", indent=0]
+----
+
+====
+
+<1> The `predict(input) ++->++ output` method provides the input and expects the result of using the machine learning model.
+The input and output of the predictive model is a `DictionaryObject`.
+Therefore, the supported data type will be constrained by the data type that the `DictionaryObject` supports.
+Queries read the output by its key names.
+The examples here expect the keys `label` and `probability`.
+
+If a document has no input for the model, return `nil`, as the example does.
+The query then has no prediction for that document, and treats the result as `MISSING`.
+
+Make sure that your model always returns the same output for the same input.
+An index stores results from the model, and Couchbase Lite updates them when you save the document.
+
+
+[#register-the-model]
+== Register the Model
+
+To register the model, create a new instance and pass it to the `Database.prediction.registerModel` static method.
+
+.Registering a predictive model
+[#reg-pred-model]
+====
+
+[source, swift]
+----
+include::swift:example$code_snippets/SampleCodeTest.swift[tags="register-model", indent=0]
+----
+
+====
+
+A model stays registered until your app closes, or until you deregister it.
+Register the model each time your app starts, before you:
+
+* Run a query that uses the model
+* Create an index that uses the model
+* Save a document in a collection with an index that uses the model
+
+If the model is not registered, these operations can fail with the error `Unknown ML model name`.
+
+
+[#run-a-prediction-query]
+== Run a Prediction Query
+
+To call a registered model from a {sqlpp} query, use the `prediction()` function:
+
+[source, sqlpp]
+----
+prediction(modelName, {"inputName": expression, ...})
+----
+
+`modelName`:: The name that you registered the model with.
+Write it without quotation marks.
+If the name contains a character such as a dash, put the name in backticks.
+
+`{"inputName": expression, ...}`:: The input dictionary for the model's `predict()` function.
+Each name is a key that your model reads, and each expression is usually a property of the document.
+
+The function returns the model's output dictionary.
+To use a value from it, add a dot and the name of the value, such as `.label`.
+
+The following example searches the `images` collection for the photos that the model labels as a car, with a probability of 0.8 or more.
+
+.Running a prediction query
+[#ex-prediction-query]
+====
+
+[source, swift]
+----
+include::swift:example$code_snippets/SampleCodeTest.swift[tags="predictive-query", indent=0]
+----
+
+====
+
+
+[#create-an-index]
+== Create an Index
+
+Without an index, the query runs the model for each document that it checks, and can run it more than once if the query calls `prediction()` more than once.
+With an index, Couchbase Lite runs the model for the existing documents when you create the index, and then each time you save a document.
+The query reads the stored results.
+This can make prediction queries much faster, so an index is highly recommended.
+
+You can create these types of index for predictive queries:
+
+* <<value-index>>
+* <<predictive-index>>
+
+
+[#value-index]
+=== Value Index
+
+A value index stores the values that you choose from the prediction result.
+The following example creates a value index on the `images` collection from the `label` value.
+
+.Creating a value index
+[#crt-val-index]
+====
+
+[source, swift]
+----
+include::swift:example$code_snippets/SampleCodeTest.swift[tags="predictive-query-value-index", indent=0]
+----
+
+====
+
+With this index, the query in <<ex-prediction-query>> runs the model only for the documents with the label `car`, to get their probability.
+To read the probability from the index too, add the `.probability` expression to the configuration.
+
+
+[#predictive-index]
+=== Predictive Index
+
+A predictive index stores the whole output of the model for each document.
+Use it when your queries read different values from the same prediction, so that you do not need to list each value in a value index.
+
+You create a predictive index with `IndexBuilder`, and your {sqlpp} queries can use it.
+
+.Creating a predictive index
+[#crt-pred-index]
+====
+
+[source, swift]
+----
+include::swift:example$code_snippets/SampleCodeTest.swift[tags="predictive-query-predictive-index", indent=0]
+----
+
+====
+
+Write the input in the query in the same way as in the index.
+For example, this index is on `photo`, so use `{"photo": photo}` in the query, and not `{"photo": i.photo}` with an alias.
+
+
+[#deregister-the-model]
+== Deregister the Model
+
+To deregister the model, call the `Database.prediction.unregisterModel` static method.
+If a collection has an index that uses the model, delete the index first, so that you can continue to save documents in the collection.
+
+.Deregistering a model
+[#dereg-model]
+====
+
+[source, swift]
+----
+include::swift:example$code_snippets/SampleCodeTest.swift[tags="unregister-model", indent=0]
+----
+
+====
+
+
+[#integrate-a-model-with-coremlpredictivemodel]
+== Integrate a Model with CoreMLPredictiveModel
+
+NOTE: iOS Only
+
+`CoreMLPredictiveModel` is a Core ML based implementation of the `PredictiveModel` protocol that facilitates the integration of Core ML models with Couchbase Lite.
+
+The following example describes how to load and register a Core ML model using `CoreMLPredictiveModel`.
+In `prediction()`, use the input and output names that your Core ML model defines.
+All other steps (query, index, deregister) are the same as for your own `PredictiveModel` implementation.
+
+[source, swift]
+----
+include::swift:example$code_snippets/SampleCodeTest.swift[tags="coreml-predictive-model", indent=0]
+----
+
+
+[#related-content]
+== Related Content
+
+* xref:swift:query-n1ql-mobile.adoc[{sqlpp} for Mobile]
+* xref:swift:indexing.adoc[Indexing]
+* xref:swift:working-with-vector-search.adoc[Working with Vector Search], to use a predictive model with a vector index
+* API reference: https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-ios}{empty}/couchbase-lite-swift/Protocols/PredictiveModel.html[PredictiveModel], https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-ios}{empty}/couchbase-lite-swift/Classes/Prediction.html[Prediction], and the https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-ios}{empty}/couchbase-lite-swift/Classes/Function.html#/s:18CouchbaseLiteSwift8FunctionC10prediction5model5inputAA010PredictionD0_pSS_AA18ExpressionProtocol_ptFZ[prediction function for QueryBuilder]
