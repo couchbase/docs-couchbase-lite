@@ -298,9 +298,6 @@ public class BasicExamples {
 
         public void datatypeUsage() throws CouchbaseLiteException {
             // tag::datatype_usage_createdb[]
-            // Initialize Couchbase Lite, once, before any other call
-            CouchbaseLite.init();
-
             // Get the database (and create it if it doesn’t exist).
             Database database = new Database("getting-started");
 
