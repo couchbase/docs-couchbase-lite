@@ -135,15 +135,13 @@ include::csharp:example$code_snippets/Program.cs[tags="file-logging", indent=0]
 
 ====
 
-<.> Set the log file directory
-<.> Here we change the max rotation count from the default (1) to 5. +
-*Note* this means six files may exist at any one time; the five rotated log files, plus the active log file
-<.> Here we set the maximum size (bytes) for our log file
-<.> Here we select the binary log format (included for reference only as this is the default)
-<.> Here we increase the log output level from the default (_warnings_) to _info_ -- see: https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-net}{empty}/couchbase-lite-net/api/Couchbase.Lite.Logging.FileLogger.html#Couchbase_Lite_Logging_FileLogger_Level[log.getFile().setLevel()]
-+
-*Note* that the use of https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-net}{empty}/couchbase-lite-net/api/Couchbase.Lite.Database.html#Couchbase_Lite_Database_Couchbase_Lite_Database_SetLogLevel_Couchbase_Lite_Logging_LogDomain_Couchbase_Lite_Logging_LogLevel_[Database.SetLogLevel()] is now deprecated.
-Further, you can no longer set a log level for a specific domain.
+<.> Set the log level to _info_, and the directory for the log files.
+<.> Set the maximum number of log files to keep for each log level to 6.
+The default is 2.
+The count includes the active log file, so there are at most 5 rotated files.
+<.> Set the maximum size (bytes) for each log file.
+<.> Select the binary log format.
+This is the default, and is included for reference.
 
 Related::
  https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-net}{empty}/couchbase-lite-net/api/Couchbase.Lite.Logging.Log.html[Log] |

@@ -44,8 +44,8 @@ Subsequent sections provide additional details and examples for the main configu
 [#replication-concepts]
 == Replication Concepts
 
-Couchbase Lite allows for one database for each application running on the mobile device.
-This database can contain one or more scopes.
+An application can use one or more Couchbase Lite databases.
+Each database can contain one or more scopes.
 Each scope can contain one or more collections.
 
 To learn about Scopes and Collections, see xref:c:database.adoc[]
@@ -136,6 +136,8 @@ image:ROOT:cbl-replication-scopes-collections-4.png["Syncing scope with user-def
 
 You should configure and initialize a replicator for each Couchbase Lite database instance you want to sync.
 xref:c:replication.adoc#ex-simple-repl[] shows the configuration and initialization process.
+The example uses collections that already exist in the database.
+To create collections and configure them for a replicator, see xref:c:replication.adoc#lbl-cfg-collections[].
 
 NOTE: You need Couchbase Lite 3.1+ and Sync Gateway 3.1+ to use `custom` Scopes and Collections. +
 If you’re using Capella App Services or Sync Gateway releases that are older than version 3.1, you won’t be able to access `custom` Scopes and Collections.
@@ -163,26 +165,25 @@ include::c:example$code_snippets/main.cpp[tags="p2p-act-rep-func", indent=0]
 
 *Notes on Example*
 
-<.> get endpoint for target DB
-<.> Set local database and target endpoint
-<.> The default is to auto-purge documents that this user no longer has access to -- see: xref:c:replication.adoc#anchor-auto-purge-on-revoke[].
-Here we over-ride this behavior by setting its flag false.
-
-<.> Configure how the client will authenticate the server.
-Here we say connect only to servers presenting a self-signed certificate.
-By default, clients accept only servers presenting certificates that can be verified using the OS bundled Root CA Certificates -- see: xref:c:replication.adoc#lbl-svr-auth[].
-<.> Configure the client-authentication credentials (if required).
-These are the credential the client will present to sync{nbsp}gateway if requested to do so. +
-Here we configure to provide _Basic Authentication_ credentials.
-Other options are available -- see: xref:c:replication.adoc#lbl-client-auth[].
-
-<.> Configure how the replication should handle conflict resolution -- see: xref:c:conflict.adoc[Handling Data Conflicts] topic for mor on conflict resolution.
-
-<.> Initialize the replicator using your configuration -- see: xref:c:replication.adoc#lbl-init-repl[].
-
-<.> Optionally, register an observer, which will notify you of changes to the replication status -- see: xref:c:replication.adoc#lbl-repl-mon[]
-
-<.> Start the replicator  -- see: xref:c:replication.adoc#lbl-repl-start[].
+<.> Create the endpoint from the URL of the Sync Gateway or App Services database to sync with.
+See xref:c:replication.adoc#lbl-cfg-tgt[].
+<.> Set the collections to sync and the endpoint.
+See xref:c:replication.adoc#lbl-cfg-collections[].
+<.> Pull changes from the server, and keep the replication running.
+See xref:c:replication.adoc#lbl-cfg-sync[].
+<.> Turn off auto-purge, which is on by default.
+See xref:c:replication.adoc#anchor-auto-purge-on-revoke[].
+<.> Set the credentials to send to the server.
+This example uses Basic authentication.
+See xref:c:replication.adoc#lbl-client-auth[].
+<.> Optionally, set your own conflict resolver on the configuration of the collection.
+See xref:c:conflict.adoc[].
+<.> Create the replicator from the configuration.
+See xref:c:replication.adoc#lbl-init-repl[].
+<.> Optionally, add a listener for changes to the replication status.
+See xref:c:replication.adoc#lbl-repl-mon[].
+<.> Start the replicator.
+See xref:c:replication.adoc#lbl-repl-start[].
 
 
 [#lbl-cfg-repl]
@@ -193,6 +194,7 @@ In this section::
 +
 --
 xref:c:replication.adoc#lbl-cfg-tgt[]
+|  xref:c:replication.adoc#lbl-cfg-collections[]
 |  xref:c:replication.adoc#lbl-cfg-sync[]
 |  xref:c:replication.adoc#lbl-cfg-keep-alive[]
 |  xref:c:replication.adoc#lbl-user-auth[]
@@ -202,6 +204,7 @@ xref:c:replication.adoc#lbl-cfg-tgt[]
 |  xref:c:replication.adoc#lbl-repl-ckpt[]
 |  xref:c:replication.adoc#lbl-repl-fltrs[]
 |  xref:c:replication.adoc#lbl-repl-chan[]
+|  xref:c:replication.adoc#multiple-users[]
 |  xref:c:replication.adoc#anchor-auto-purge-on-revoke[]
 |  xref:c:replication.adoc#lbl-repl-delta[]
 --
@@ -212,9 +215,9 @@ xref:c:replication.adoc#lbl-cfg-tgt[]
 Use the
 Initialize and define the replication configuration with local and remote database locations using the https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-c}{empty}/couchbase-lite-c/C/html/struct_c_b_l_replicator_configuration.html[CBLReplicatorConfiguration] object.
 
-The constructor provides:
+The configuration provides:
 
-* the name of the local database to be sync'd
+* the collections to sync, each with its configuration
 * the server's URL (including the port number and the name of the remote database to sync with)
 +
 --
@@ -251,6 +254,70 @@ include::c:example$code_snippets_cpp/cbl_cpp.cpp[tags=sgw-act-rep-initialize,ind
 
 <.> Note use of the scheme prefix (`wss://`
 to ensure TLS encryption -- strongly recommended in production -- or `ws://`)
+
+
+[#lbl-cfg-collections]
+=== Configure Collections
+
+A replicator syncs the collections in its configuration.
+Create a `CBLCollectionConfiguration` for each collection, and set the `collections` and `collectionCount` fields of `CBLReplicatorConfiguration`.
+In {cpp}, create a `CollectionConfiguration` for each collection, and pass them to the `ReplicatorConfiguration` constructor.
+All the collections must belong to the same database instance.
+
+.Configure collections for a replicator
+====
+[{tabs}]
+=====
+C::
++
+--
+[source, c]
+----
+include::c:example$code_snippets/main.cpp[tags="configure-collections", indent=0]
+----
+--
+
+C++::
++
+--
+[source, cpp]
+----
+include::c:example$code_snippets_cpp/cbl_cpp.cpp[tags="configure-collections", indent=0]
+----
+--
+=====
+====
+
+Set these options on the configuration of each collection:
+
+[#tbl-collection-options, cols="1,3", options="header"]
+|===
+|Option |Use It To
+
+|`channels`
+|Pull from these Sync Gateway channels.
+See xref:c:replication.adoc#lbl-repl-chan[].
+
+|`documentIDs`
+|Sync these documents and no others.
+
+|`pushFilter`
+|Choose which documents to push.
+See xref:c:replication.adoc#push-filter[].
+
+|`pullFilter`
+|Choose which documents to keep from a pull.
+See xref:c:replication.adoc#pull-filter[].
+
+|`conflictResolver`
+|Resolve conflicts with your own code.
+See xref:c:conflict.adoc[].
+|===
+
+To use the default options for a collection in C, set its `collection` field and leave the other fields empty.
+To change the collections that sync, create a replicator with a new configuration.
+
+To learn how to create collections, see xref:c:scopes-collections-manage.adoc[].
 
 
 [#lbl-network-interface]
@@ -318,6 +385,7 @@ Couchbase Lite for C's replication retry logic assures a resilient connection.
 The replicator minimizes the chance and impact of dropped connections by maintaining a heartbeat; essentially pinging the Sync Gateway at a configurable interval to ensure the connection remains alive.
 
 In the event it detects a transient error, the replicator will attempt to reconnect, stopping only when the connection is re-established, or the number of retries exceeds the retry limit (9 times for a single-shot replication and unlimited for a continuous replication).
+For the list of transient errors, see xref:c:replication.adoc#lbl-nwk-errs[Error Handling].
 
 On each retry the interval between attempts is increased exponentially (exponential backoff) up to the maximum wait time limit (5 minutes).
 
@@ -429,7 +497,7 @@ endpoint on the Admin REST API.
 [#lbl-client-auth]
 === Client Authentication
 
-There are two ways to authenticate from a Couchbase Lite client: xref:c:replication.adoc#basic-authentication[] or xref:c:replication.adoc#session-authentication[].
+To authenticate from a Couchbase Lite client, use xref:c:replication.adoc#basic-authentication[], xref:c:replication.adoc#session-authentication[], or xref:c:replication.adoc#bearer-token-authentication[].
 
 [#basic-authentication]
 ==== Basic Authentication
@@ -485,6 +553,33 @@ include::c:example$code_snippets/main.cpp[tags="session-authentication", indent=
 
 ====
 
+
+[#bearer-token-authentication]
+==== Bearer Token Authentication
+
+If your app gets an ID token through the OpenID Connect implicit flow, you can pass the token to Sync Gateway as a bearer token.
+Before you start, configure the OpenID Connect provider in Sync Gateway, as shown in xref:sync-gateway:security:authentication-users.adoc#implicit-flow[Implicit Flow].
+
+To authenticate with the token, set an `Authorization` header with the value `Bearer <token>` in the headers of the replicator configuration.
+Leave the authenticator unset, so that the bearer token is the credential the replicator sends.
+
+When the token expires, get a new token from the provider and create a new replicator with it.
+
+To use a session instead, send a `+POST /{db}/_session+` request to the Public REST API with the same `Authorization` header.
+Then use the session ID from the response cookie, as described in xref:c:replication.adoc#session-authentication[].
+
+xref:c:replication.adoc#ex-bearer-token[] shows how to start a one-shot replication with the ID token `idToken`.
+
+.Bearer Token Authentication
+[#ex-bearer-token]
+====
+
+[source, c]
+----
+include::c:example$code_snippets/main.cpp[tags="bearer-token-authentication", indent=0]
+----
+
+====
 
 [#lbl-repl-hdrs]
 === Custom{nbsp}Headers
@@ -580,6 +675,21 @@ to specify which data to pull for each user.
 
 Optionally, it's also possible to specify a string array of channel names on Couchbase Lite's collection configuration object.
 In this case, the replication from Sync Gateway will only pull documents tagged with those channels.
+
+[#multiple-users]
+=== Multiple Users on One Device
+
+If more than one user signs in to your app on the same device, create a separate local database for each user.
+Sharing one local database between Sync Gateway users is not a supported configuration.
+
+A checkpoint belongs to the local database and the replication settings, and is the same for every user.
+If a different user replicates with the same database:
+
+* The replicator continues from the previous user's checkpoint, so it can miss documents that the new user has access to.
+* Documents pulled for the previous user stay in the database, where the new user can read and change them.
+* Changes that the previous user has not pushed are pushed as the new user.
+* Sync Gateway uses the access history of the user who's replicating to decide which documents to remove.
+Documents that the previous user has lost access to can stay in the database, and documents that the previous user still needs can be purged.
 
 [#anchor-auto-purge-on-revoke]
 === Auto-purge on Channel Access Revocation
@@ -1136,19 +1246,70 @@ _Replicator_ will stop permanently, whether `setContinuous`  is _true_ or _false
 
 The following error codes are considered temporary by the Couchbase Lite replicator and thus will trigger a connection retry.
 
-* `408`: Request Timeout
+.Errors that trigger a retry
+[#tbl-retry-errors,cols="3,2,5",options="header"]
+|===
+|Domain |Code |Meaning
 
-* `429`: Too Many Requests
+|`kCBLWebSocketDomain`
+|`408`
+|Request timeout
 
-* `500`: Internal Server Error
+|`kCBLWebSocketDomain`
+|`429`
+|Too many requests
 
-* `502`: Bad Gateway
+|`kCBLWebSocketDomain`
+|`502`
+|Bad gateway
 
-* `503`: Service Unavailable
+|`kCBLWebSocketDomain`
+|`503`
+|Service unavailable
 
-* `504`: Gateway Timeout
+|`kCBLWebSocketDomain`
+|`504`
+|Gateway timeout
 
-* `1001`: DNS resolution error
+|`kCBLWebSocketDomain`
+|`1006`
+|The connection closed without a WebSocket close message
+
+|`kCBLWebSocketDomain`
+|`4001`
+|The other peer closed the connection because of a temporary error
+
+|`kCBLNetworkDomain`
+|`1`
+|DNS lookup failed
+
+|`kCBLNetworkDomain`
+|`3`
+|Connection timed out
+
+|`kCBLPOSIXDomain`
+|`ETIMEDOUT`
+|Connection timed out
+
+|`kCBLPOSIXDomain`
+|`ENETRESET`
+|Network reset
+
+|`kCBLPOSIXDomain`
+|`ECONNABORTED`
+|Connection aborted
+
+|`kCBLPOSIXDomain`
+|`ECONNRESET`
+|Connection reset
+
+|`kCBLPOSIXDomain`
+|`ECONNREFUSED`
+|Connection refused
+|===
+
+A continuous replicator also retries after an error that a change of network can fix, such as an unknown hostname (`2` in `kCBLNetworkDomain`).
+A one-shot replicator stops.
 
 
 [#load-balancers]
@@ -1220,6 +1381,8 @@ For more on pinning certificates see the blog entry: https://blog.couchbase.com/
 
 [#authentication-errors]
 === Authentication Errors
+To find out why data did not sync, start with xref:c:troubleshooting-replication.adoc[Troubleshooting Replication].
+
 If Sync Gateway is configured with a self signed certificate but your app points to a `ws` scheme instead of `wss` you will encounter an error with status code `11006` -- see: <<ex-11006>>
 
 [#ex-11006]
