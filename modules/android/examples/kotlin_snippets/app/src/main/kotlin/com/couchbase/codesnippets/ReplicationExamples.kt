@@ -254,7 +254,7 @@ class ReplicationExamples {
         // tag::certificate-pinning[]
         val repl = Replicator(
             ReplicatorConfigurationFactory.newConfig(
-                target = URLEndpoint(URI("ws://localhost:4984/mydatabase")),
+                target = URLEndpoint(URI("wss://localhost:4984/mydatabase")),
                 collections = mapOf(collections to null),
                 pinnedServerCertificate = KeyStore.getInstance(keyStoreName)
                     .getCertificate(certAlias) as X509Certificate

@@ -69,7 +69,7 @@ Use the _FLValue_GetType_ API to check the value's actual type and _FLValue_As<T
 [source#ex-flvalue,c, subs="attributes+, macros+"]
 ----
 FLDict props = CBLDocument_Properties(doc);
-FLValue value = FLDict_Get(props, FLSTR("name”));
+FLValue value = FLDict_Get(props, FLSTR("name"));
 FLValueType type = FLValue_GetType(value); // <.>
 if (type == kFLString) {
     FLString name = FLValue_AsString(value);
@@ -95,7 +95,7 @@ FLSlice is used to represent both binary data and strings.
 [#flstring]
 === FLString
 _FLString_ is a typedef of FLSlice, which explicitly represents a string value.
-Use the _FLSTR(“Some String”)_ macro to create an FLString from a string literal -- see: xref:c:c_fleece.adoc#ex-flstr[]
+Use the _FLSTR("Some String")_ macro to create an FLString from a string literal -- see: xref:c:c_fleece.adoc#ex-flstr[]
 
 
 .Create an FLString
@@ -150,7 +150,7 @@ You test a slice for null by comparing its pointer (buf) with NULL -- see: xref:
 .Test for null slice
 [source#ex-flnullslice,c, subs="attributes+, macros+"}]
 ----
-FLValue value = FLDict_Get(props, FLSTR("name”));
+FLValue value = FLDict_Get(props, FLSTR("name"));
 FLString name = FLValue_AsString(value);
 if (name.buf != NULL) {
     doSomethingWith(name);
@@ -175,7 +175,7 @@ To access a value with a string key from a dictionary, use FLDict_Get -- as show
 ----
 
 FLDict props = CBLDocument_Properties(doc);
-FLValue value = FLDict_Get(props, FLSTR("name”));
+FLValue value = FLDict_Get(props, FLSTR("name"));
 doSomethingWith(value);
 
 ----
@@ -211,7 +211,7 @@ To create a new mutable dictionary, use FLMutableDict_New() -- see: xref:c:c_fle
 [source#ex-flmutabledict-new,c, subs="attributes+, macros+"}]
 ----
 FLMutableDict myDict = FLMutableDict_New()
-FLMutableDict_SetString(myDict, FLSTR(“name”), FLSTR(“John Doe”));
+FLMutableDict_SetString(myDict, FLSTR("name"), FLSTR("John Doe"));
 doSomethingWith(myDict);
 FLMutableDict_Release(myDict); // <.>
 ----
@@ -270,8 +270,8 @@ To append a value into the array, use _FLMutableArray_Append<Type Name>_.
 [source#ex-flmutable-array-append,c, subs="attributes+, macros+"}]
 ----
 FLMutableArray myArray = FLMutableArray_New();
-FLMutableArray_AppendString(myArray, FLSTR(“String 1”));
-FLMutableArray_AppendString(myArray, FLSTR(“String 2”)); // <.>
+FLMutableArray_AppendString(myArray, FLSTR("String 1"));
+FLMutableArray_AppendString(myArray, FLSTR("String 2")); // <.>
 doSomethingWith(myArray);
 FLMutableArray_Release(myArray)
 ----

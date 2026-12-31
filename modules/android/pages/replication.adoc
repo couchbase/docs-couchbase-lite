@@ -629,7 +629,7 @@ Default: The replicator pings the Sync Gateway every 300 seconds.
 a| The maximum number of retry attempts
 
 * Set to zero (0) to use default values
-* Set to zero (1) to prevent any retry attempt
+* Set to one (1) to prevent any retry attempt
 * The retry attempt count is reset when the replicator is able to connect and replicate
 * Default values are:
 ** Single-shot replication = 9;
@@ -1372,9 +1372,10 @@ Replications to a Server (for example, a Sync Gateway, or passive listener) auto
 xref:sync-gateway:ROOT:refer/config-properties.adoc#databases-foo_db-delta_sync[databases.$db.delta_sync.enabled].
 
 xref:android:dbreplica.adoc[Intra-Device]
-replications automatically *disable* delta sync, whilst
-<<p2psync-websocket.adoc,Peer-to-Peer>>
-replications automatically *enable* delta sync.
+replications automatically *disable* delta sync.
+
+For peer-to-peer replications, delta sync is off by default.
+To use it, enable it on the listener -- see xref:android:p2psync-websocket-using-passive.adoc#delta-sync[Delta Sync on the listener].
 
 // end::rep-delta-sync-concept[]
 
@@ -1509,7 +1510,7 @@ TIP: Don't forget to save the token so you can remove the listener later
 Use the https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-android}{empty}/couchbase-lite-android/com/couchbase/lite/Replicator.html[Replicator] class to add a change listener as a callback to the Replicator (https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-android}{empty}/couchbase-lite-android/com/couchbase/lite/AbstractReplicator.html#addChangeListener-java.util.concurrent.Executor-com.couchbase.lite.ReplicatorChangeListener-[addChangeListener()]) -- see: xref:android:replication.adoc#ex-repl-mon[].
 You will then be asynchronously notified of state changes.
 
-You can remove a change listener with https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-android}{empty}/couchbase-lite-android/com/couchbase/lite/AbstractReplicator.html#removeChangeListener-com.couchbase.lite.ListenerToken-[removeChangeListener(ListenerToken token)].
+To remove a change listener, use its listener token with https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-android}{empty}/couchbase-lite-android/com/couchbase/lite/ListenerToken.html#remove()[ListenerToken.remove()].
 
 
 [#using-kotlin-flows-and-livedata]

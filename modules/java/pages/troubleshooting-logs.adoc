@@ -105,7 +105,6 @@ As with console logging you can set the log level -- see:  the https://docs.couc
 With file based logging you can also use the https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-java}{empty}/couchbase-lite-java/com/couchbase/lite/LogFileConfiguration.html[LogFileConfiguration] class's properties to specify the:
 
 * log file path to the directory to store the log file
-Once this limit is exceeded, logging starts a new log file.
 * log file format +
 The default is _binary_.
 You can over ride that where necessary and output a plain text log.
@@ -177,7 +176,7 @@ include::java:example$codesnippet_collection.java[tags="set-custom-logging", ind
 ====
 
 <.> Set the custom logger with a level of 'warning'.
-The application calls the custom logger with every log, and the logger may choose to filter it using its configured level.
+The custom logger receives each log message at or above its configured level.
 
 Related::
 https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-java}{empty}/couchbase-lite-java/com/couchbase/lite/Log.html[Log] | https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-java}{empty}/couchbase-lite-java/com/couchbase/lite/Log.html[log.getCustom()] | https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-java}{empty}/couchbase-lite-java/com/couchbase/lite/Logger.html[Logger]

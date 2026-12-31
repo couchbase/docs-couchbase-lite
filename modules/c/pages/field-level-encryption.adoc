@@ -58,12 +58,12 @@ You declare  properties requiring encryption by the replicator, as a dictionary 
 ----
 {
   "@type": "encryptable",
-  “value” : <Decrypted Value>
+  "value" : <Decrypted Value>
 } // <.>
 
 {
   "@type": "encryptable",
-  “ciphertext”: <Encrypted Value in BASE64 String>
+  "ciphertext": <Encrypted Value in BASE64 String>
 } // <.>
 
 ----
@@ -111,15 +111,15 @@ Push replicator::
 [source]
 ----
 {
-    “alg”: <User-Specified or CB_MOBILE_CUSTOM>,
-    “ciphertext” : <Encrypted Value in BASE64 String>
+    "alg": <User-Specified or CB_MOBILE_CUSTOM>,
+    "ciphertext" : <Encrypted Value in BASE64 String>
 }
 ----
 ====
 
 Pull replicator::
 
-* Detects encrypted encryptable values by looking for  dictionary keys prefixed with “encrypted$”.
+* Detects encrypted encryptable values by looking for  dictionary keys prefixed with "encrypted$".
 * Transforms the dictionary by:
 ** Removing `alg`
 ** Replacing the `ciphertext` key with the `value`
@@ -136,9 +136,9 @@ Its directory structure differs CBL's encryptable dictionary when serializing th
 ----
 {
     encrypted$mykey: {
-        “alg” : “AEAD_AES_256_CBC_HMAC_SHA512”, // <.>
-        “kid” : “my-key-id”,
-        “ciphertext”: “<BASE64-TEXT>”
+        "alg" : "AEAD_AES_256_CBC_HMAC_SHA512", // <.>
+        "kid" : "my-key-id",
+        "ciphertext": "<BASE64-TEXT>"
     }
 }
 ----

@@ -402,7 +402,7 @@ Default: The replicator pings the Sync Gateway every 300 seconds.
 a| The maximum number of retry attempts
 
 * Set to zero (0) to use default values
-* Set to zero (1) to prevent any retry attempt
+* Set to one (1) to prevent any retry attempt
 * The retry attempt count is reset when the replicator is able to connect and replicate
 * Default values are:
 ** Single-shot replication = 9;
@@ -931,9 +931,10 @@ Replications to a Server (for example, a Sync Gateway, or passive listener) auto
 xref:sync-gateway:ROOT:refer/config-properties.adoc#databases-foo_db-delta_sync[databases.$db.delta_sync.enabled].
 
 xref:objc:dbreplica.adoc[Intra-Device]
-replications automatically *disable* delta sync, whilst
-<<p2psync-websocket.adoc,Peer-to-Peer>>
-replications automatically *enable* delta sync.
+replications automatically *disable* delta sync.
+
+For peer-to-peer replications, delta sync is off by default.
+To use it, enable it on the listener -- see xref:objc:p2psync-websocket-using-passive.adoc#delta-sync[Delta Sync on the listener].
 
 // end::rep-delta-sync-concept[]
 
@@ -1028,7 +1029,7 @@ TIP: Don't' forget to save the token so you can remove the listener later
 Use the https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-ios}{empty}/couchbase-lite-objc/Classes/CBLReplicator.html[Replicator] class to add a change listener as a callback to the Replicator (https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-ios}{empty}/couchbase-lite-objc/Classes/CBLReplicator.html#/c:objc(cs)CBLReplicator(im)addChangeListener:[addChangeListener(_:)]) -- see: xref:objc:replication.adoc#ex-repl-mon[].
 You will then be asynchronously notified of state changes.
 
-You can remove a change listener with https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-ios}{empty}/couchbase-lite-objc/Classes/CBLReplicator.html#/c:objc(cs)CBLReplicator(im)removeChangeListenerWithToken[removeChangeListenerWithToken(CBLListenerToken:)].
+To remove a change listener, use its listener token and call its https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-ios}{empty}/couchbase-lite-objc/Protocols/CBLListenerToken.html#/c:objc(pl)CBLListenerToken(im)remove[remove] method.
 
 
 [#lbl-repl-status]
