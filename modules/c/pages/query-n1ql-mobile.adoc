@@ -2137,13 +2137,14 @@ a|Returns a dictionary containing metadata properties including:
 * sequence : document mutating sequence number
 * deleted : flag indicating whether document is deleted or not
 * expiration : document expiration date in timestamp format
+* revisionID : document revision ID
 
 The optional dataSourceName identifies the database  or the database alias name. +
 To access a specific metadata property, use the dot expression.
 
 |SELECT META() FROM db
 
-SELECT META().id, META().sequence, META().deleted, META().expiration FROM db
+SELECT META().id, META().sequence, META().deleted, META().expiration, META().revisionID FROM db
 
 SELECT p.name, r.rating FROM product as p INNER JOIN reviews AS r ON META(r).id IN p.reviewList WHERE META(p).id = "product320"
 
