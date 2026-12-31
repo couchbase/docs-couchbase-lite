@@ -2797,6 +2797,25 @@ public class ReplicationExamples {
         // end::remove-document-replication-listener[]
     }
 
+    public void purgeServerDeletionsExample(Replicator repl, Collection collection) {
+        // tag::purge-server-deletions[]
+        ListenerToken token = repl.addDocumentReplicationListener(replication -> {
+            if (replication.isPush()) { return; }
+
+            for (ReplicatedDocument document: replication.getDocuments()) {
+                if (document.getError() == null && document.getFlags().contains(DocumentFlag.DELETED)) {
+                    try {
+                        collection.purge(document.getID());
+                    }
+                    catch (CouchbaseLiteException e) {
+                        Logger.log("Cannot purge document: " + document.getID(), e);
+                    }
+                }
+            }
+        });
+        // end::purge-server-deletions[]
+    }
+
     public void replicationPendingDocumentsExample(Collection collection)
         throws CouchbaseLiteException, URISyntaxException {
         // tag::replication-pendingdocuments[]

@@ -1137,6 +1137,34 @@ include::swift:example$code_snippets/SampleCodeTest.swift[tags="remove-document-
 When access to a document is removed on Sync Gateway (see: Sync Gateway's xref:sync-gateway::sync-function-api.adoc[Sync Function]), the document replication listener sends a notification with the `AccessRemoved` flag set to `true` and subsequently purges the document from the database.
 
 
+[#purge-documents-deleted-on-the-server]
+==== Purge Documents Deleted on the Server
+
+When you pull a document that was deleted on the server, Couchbase Lite deletes the local copy and keeps a tombstone.
+Your app and its queries no longer see the document.
+To remove the tombstone too, purge the document by its ID when the document listener reports the deletion.
+
+.Purge documents deleted on the server
+[#ex-purge-server-deletions]
+====
+
+[source, swift]
+----
+include::swift:example$code_snippets/SampleCodeTest.swift[tags="purge-server-deletions", indent=0]
+----
+
+====
+
+Before you use this example, consider the following:
+
+* The example ignores pushed documents, because a deletion that your app pushes also has the deleted flag.
+* The example does not purge documents that have the `AccessRemoved` flag.
+When auto-purge is on, Couchbase Lite purges those documents for you.
+* A purge removes any local changes to the document that are not pushed.
+* If the document is created again on the server, the next pull adds it to the local database.
+* If you reset the checkpoint, the replicator pulls the tombstones again.
+
+
 [#lbl-repl-pend]
 === Documents Pending Push
 
