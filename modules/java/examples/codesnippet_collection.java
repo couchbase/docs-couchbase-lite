@@ -27,6 +27,12 @@ public class Application {
         CouchbaseLite.init();
         // end::sdk-initializer[]
     }
+
+    public void troubleshootingExample() {
+        // tag::replication-logging[]
+        LogSinks.get().setConsole(new ConsoleLogSink(LogLevel.DEBUG));
+        // end::replication-logging[]
+    }
 }
 //
 // Copyright (c) 2023 Couchbase, Inc All rights reserved.
