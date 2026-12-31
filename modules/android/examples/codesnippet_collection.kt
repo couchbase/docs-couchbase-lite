@@ -2961,6 +2961,26 @@ class ReplicationExamples {
         // end::remove-document-replication-listener[]
     }
 
+    fun purgeServerDeletionsExample(repl: Replicator, collection: Collection) {
+        // tag::purge-server-deletions[]
+        val token = repl.addDocumentReplicationListener { replication ->
+            if (replication.isPush) {
+                return@addDocumentReplicationListener
+            }
+
+            for (document in replication.documents) {
+                if (document.error == null && document.flags.contains(DocumentFlag.DELETED)) {
+                    try {
+                        collection.purge(document.id)
+                    } catch (e: CouchbaseLiteException) {
+                        log("Cannot purge document: ${document.id}", e)
+                    }
+                }
+            }
+        }
+        // end::purge-server-deletions[]
+    }
+
     private fun replicationPendingDocumentsExample(collection: Collection) {
         // tag::replication-pendingdocuments[]
         val repl = Replicator(

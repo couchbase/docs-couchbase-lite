@@ -1699,6 +1699,26 @@
     // end::remove-document-replication-listener[]
 }
 
+- (void) dontTestPurgeServerDeletions: (CBLCollection *)collection {
+    // tag::purge-server-deletions[]
+    id token = [self.replicator addDocumentReplicationListener:^(CBLDocumentReplication *replication) {
+        if (replication.isPush) {
+            return;
+        }
+
+        for (CBLReplicatedDocument *doc in replication.documents) {
+            BOOL deleted = (doc.flags & kCBLDocumentFlagsDeleted) == kCBLDocumentFlagsDeleted;
+            if (doc.error == nil && deleted) {
+                NSError *error = nil;
+                if (![collection purgeDocumentWithID:doc.id error:&error]) {
+                    NSLog(@"Cannot purge document %@: %@", doc.id, error);
+                }
+            }
+        }
+    }];
+    // end::purge-server-deletions[]
+}
+
 - (void) dontTestHandlingReplicationError {
     // tag::replication-error-handling[]
     [self.replicator addChangeListener:^(CBLReplicatorChange *change) {
