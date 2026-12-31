@@ -31,7 +31,7 @@ For experienced developers, this is all you need to add _Couchbase Lite for C#.N
 
 ** Vector Search Extension -- `Couchbase.Lite.VectorSearch` package for {vs-major}.{vs-minor}.{vs-maintenance-net}
 
-. Within your app, include a call to the relevant `Activate()` function inside of the class that is included in the support assembly.
+. If your app runs on Android, call `Couchbase.Lite.Support.Droid.Activate()` before you make any other Couchbase Lite calls -- see <<activating-on-android-platform-only>>.
 
 [IMPORTANT]
 --
@@ -43,8 +43,8 @@ To verify whether your device supports the AVX2 instructions set, https://www.in
 ****
 
 That's it! +
-You should be ready to build you app using this version.
-The rest of this content contains more detail, for those who want to know more about the install or who encountered issues
+You should be ready to build your app using this version.
+The rest of this content contains more detail, for those who want to know more about the install or who encounter issues
 
 
 [#install-methods]
@@ -93,14 +93,13 @@ You can manage your dependencies by following the steps below:
 [#activating-on-android-platform-only]
 == Activating (on Android platform only)
 
-IMPORTANT: Couchbase Lite must be activated before any other calls can be made.
+IMPORTANT: On Android, you must activate Couchbase Lite before you make any other Couchbase Lite calls.
 
-Within your Android app, include a call to the relevant `Activate()` function inside of the class that is included in the support assembly.
+In your Android app, call the `Activate()` function in the Android support assembly, and pass it the Android context:
 
-There is only one public class in each support assembly, and the support assembly itself is a nuget dependency.
+`Couchbase.Lite.Support.Droid.Activate(context)`
 
-For example: +
-`Couchbase.Lite.Support.Droid.Activate()`
+Apps on other platforms, such as iOS and Windows, do not need this call.
 
 NOTE: The `Activate()` function is required for applications using .NET on the Android platform in general.
 This includes Couchbase Lite and the Vector Search extension.
@@ -110,7 +109,7 @@ Currently the support assemblies provide dependency injected mechanisms for defa
 [#activating-with-maui]
 === Activating with MAUI
 
-To activate with .NET MAUI, you must override the `OnCreate()` method in the `MainActivity.cs` file to ensure activation at the beginning of the application lifecyle.
+To activate with .NET MAUI, you must override the `OnCreate()` method in the `MainActivity.cs` file to ensure activation at the beginning of the application lifecycle.
 
 Below is an example of how you can override the `OnCreate()` method.
 
