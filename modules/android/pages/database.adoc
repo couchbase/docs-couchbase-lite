@@ -257,17 +257,18 @@ include::android:example$codesnippet_collection.java[tags="new-database", indent
 [#close-database]
 == Close Database
 
-You are advised to incorporate the closing of all open databases into your application workflow.
+Close all open databases as part of your application's shutdown.
 
-To close a database, use https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-android}{empty}/couchbase-lite-android/com/couchbase/lite/Database.html#close--[Database.close()] -- see: xref:android:database.adoc#ex-dbclose[].
-This also closes
-footnote:fn28[Commencing with Release 2.8]
-active replications, listeners and-or live queries connected to the database.
+To shut down cleanly:
 
-NOTE: Closing a database soon after starting a replication involving it can cause an exception as the asynchronous `replicator (start)` may not yet be `connected`.
+. If all local changes must reach the server first, wait until no documents are pending push.
+For more information, see xref:android:replication.adoc#lbl-repl-pend[Documents Pending Push].
+. Close the database with https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-android}{empty}/couchbase-lite-android/com/couchbase/lite/Database.html#close--[Database.close()], as shown in xref:android:database.adoc#ex-dbclose[].
+This stops the active replicators, listeners and live queries that use the database, and waits for them to finish.
+. Release your references to the database, its collections and its replicators.
 
-.Safely Closing a Database pre 2.8
-TIP: Before closing, check that any attached listeners (query/replication/change) indicate they are at least at `connected` status before closing -- see for example: xref:android:replication.adoc#lbl-repl-mon[Monitor Status].
+Changes that are not pushed when you close the database stay in it.
+A replicator pushes them the next time that you open the database and sync.
 
 .Close a Database
 [#ex-dbclose]
