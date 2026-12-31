@@ -46,7 +46,6 @@ class KtJSONExamples {
 
     fun jsonArrayExample(collection: Collection) {
         // tag::tojson-array[]
-        // github tag=tojson-array
         val mArray = MutableArray(JSON) // <.>
         for (i in 0 until mArray.count()) {
             mArray.getDictionary(i)?.apply {
@@ -66,7 +65,6 @@ class KtJSONExamples {
 
     fun jsonBlobExample(collection: Collection) {
         // tag::tojson-blob[]
-        // github tag=tojson-blob
         val thisBlob = collection.getDocument("thisdoc-id")!!.toMap()
         if (!Blob.isBlob(thisBlob)) {
             return
@@ -78,7 +76,6 @@ class KtJSONExamples {
 
     fun jsonDictionaryExample() {
         // tag::tojson-dictionary[]
-        // github tag=tojson-dictionary
         val mDict = MutableDictionary(JSON) // <.>
         log("$mDict")
         log("Details for: ${mDict.getString("name")}")

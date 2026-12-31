@@ -1331,7 +1331,6 @@ public class JSONExamples {
 
     public void jsonArrayExample(Collection collection) throws CouchbaseLiteException {
         // tag::tojson-array[]
-        // github tag=tojson-array
         final MutableArray mArray = new MutableArray(JSON); // <.>
 
         for (int i = 0; i < mArray.count(); i++) { // <.>
@@ -1348,7 +1347,6 @@ public class JSONExamples {
 
     public void jsonBlobExample(Collection collection) throws CouchbaseLiteException {
         // tag::tojson-blob[]
-        // github tag=tojson-blob
         final Map<String, ?> thisBlob = collection.getDocument("thisdoc-id").toMap();
         if (!Blob.isBlob(thisBlob)) { return; }
 
@@ -1359,7 +1357,6 @@ public class JSONExamples {
 
     public void jsonDictionaryExample(Database db) {
         // tag::tojson-dictionary[]
-        // github tag=tojson-dictionary
         final MutableDictionary mDict = new MutableDictionary(JSON); // <.>
         Logger.log(mDict.toString());
 
@@ -1372,7 +1369,6 @@ public class JSONExamples {
 
     public void jsonDocumentExample(Collection srcColl, Collection dstColl) throws CouchbaseLiteException {
         // tag::tojson-document[]
-        // github tag=tojson-document
         final Query listQuery = QueryBuilder
             .select(SelectResult.expression(Meta.id).as("metaId"))
             .from(DataSource.collection(srcColl));
