@@ -1294,6 +1294,28 @@ namespace api_walkthrough
             // end::remove-document-replication-listener[]
         }
 
+        private static void PurgeServerDeletions(Replicator replicator, Collection collection)
+        {
+            // tag::purge-server-deletions[]
+            var token = replicator.AddDocumentReplicationListener((_, args) =>
+            {
+                if (args.IsPush) {
+                    return;
+                }
+
+                foreach (var doc in args.Documents) {
+                    if (doc.Error == null && doc.Flags.HasFlag(DocumentFlags.Deleted)) {
+                        try {
+                            collection.Purge(doc.Id);
+                        } catch (CouchbaseLiteException e) {
+                            Console.WriteLine($"Cannot purge document {doc.Id}: {e.Message}");
+                        }
+                    }
+                }
+            });
+            // end::purge-server-deletions[]
+        }
+
         private static void SetupReplicatorErrorListener()
         {
             // This can be done in the SetupReplicatorListener method

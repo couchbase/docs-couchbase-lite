@@ -637,6 +637,30 @@ static void p2p_act_rep_stop(cbl::Replicator replicator) {
     // end::p2p-act-rep-stop[]
 }
 
+static void purge_server_deletions(cbl::Replicator replicator, cbl::Collection collection) {
+    // tag::purge-server-deletions[]
+    auto token = replicator.addDocumentReplicationListener(
+        [collection](cbl::Replicator, bool isPush, const std::vector<CBLReplicatedDocument>& documents) mutable {
+            if (isPush) {
+                return;
+            }
+
+            for (const CBLReplicatedDocument& document : documents) {
+                bool deleted = (document.flags & kCBLDocumentFlagsDeleted) != 0;
+                if (document.error.code == 0 && deleted) {
+                    std::string id = fleece::slice(document.ID).asString();
+                    try {
+                        collection.purgeDocument(id);
+                    } catch (const CBLError& err) {
+                        std::cerr << "Cannot purge document " << id << ": "
+                                  << err.domain << " / " << err.code << std::endl;
+                    }
+                }
+            }
+        });
+    // end::purge-server-deletions[]
+}
+
 static void replication_pendingdocuments(cbl::Replicator replicator, cbl::Collection collection) {
     // tag::replication-pendingdocuments[]
     fleece::Dict thisPendingIdList = replicator.pendingDocumentIDs(collection); // <.>

@@ -971,6 +971,26 @@ class SampleCodeTest {
         // end::remove-document-replication-listener[]
     }
 
+    func dontTestPurgeServerDeletions(collection: Collection) throws {
+        // tag::purge-server-deletions[]
+        let token = replicator.addDocumentReplicationListener { (replication) in
+            if replication.isPush {
+                return
+            }
+
+            for document in replication.documents {
+                if document.error == nil && document.flags.contains(.deleted) {
+                    do {
+                        try collection.purge(id: document.id)
+                    } catch {
+                        print("Cannot purge document \(document.id): \(error)")
+                    }
+                }
+            }
+        }
+        // end::purge-server-deletions[]
+    }
+
     func dontTestReplicationCustomHeader() throws {
         let url = URL(string: "ws://localhost:4984/mydatabase")!
         let target = URLEndpoint(url: url)
