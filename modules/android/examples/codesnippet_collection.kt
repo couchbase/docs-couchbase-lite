@@ -343,7 +343,7 @@ class BasicExamples(private val context: Context) {
     }
 
     // ### Batch operations
-    fun batchOperationsExample(database: Database) {
+    fun batchOperationsExample(database: Database, collection: Collection) {
         // tag::batch[]
         database.inBatch(UnitOfWork {
             for (i in 0..9) {
@@ -353,6 +353,7 @@ class BasicExamples(private val context: Context) {
                     it.setValue("name", "user $i")
                     it.setBoolean("admin", false)
                 }
+                collection.save(doc)
                 log("saved user document: ${doc.getString("name")}")
             }
         })
@@ -1056,8 +1057,11 @@ class ListenerExamples {
             null,
             "couchbase-docs-cert"
         ) // <.>
-        // end::listener-config-tls-id-SelfSigned[]
+
+        thisConfig.setDisableTls(false) // <.>
+        thisConfig.tlsIdentity = thisIdentity // <.>
     }
+    // end::listener-config-tls-id-SelfSigned[]
 
     fun passiveListenerExample(collections: Set<Collection>, validUser: String, validPass: CharArray) {
         // EXAMPLE 1
@@ -2840,7 +2844,7 @@ class ReplicationExamples {
         val repl = Replicator(
             ReplicatorConfigurationFactory.newConfig(
                 collections = CollectionConfiguration.fromCollections(collections),
-                target = URLEndpoint(URI("ws://localhost:4984/mydatabase")),
+                target = URLEndpoint(URI("wss://localhost:4984/mydatabase")),
                 pinnedServerCertificate = KeyStore.getInstance(keyStoreName)
                     .getCertificate(certAlias) as X509Certificate
             )

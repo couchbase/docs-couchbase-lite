@@ -358,7 +358,7 @@ You can use the following methods/initializers:
 
 * Use the https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-ios}{empty}/couchbase-lite-objc/Classes/CBLMutableDocument.html#/c:objc(cs)CBLMutableDocument(im)initWithID:[(nonnull instancetype)initWithID:(nullable NSString *)documentID;] initializer to create a new document with a specific ID.
 
-* Use the {url-api-method-collection-getdocument} method to get a document.
+* Use the https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-ios}{empty}/couchbase-lite-objc/Classes/CBLCollection.html#/c:objc(cs)CBLCollection(im)documentWithID:error:[documentWithID:error:] method to get a document.
 If the document doesn't exist in the collection, the method will return `null`.
 You can use this behavior to check if a document with a given ID already exists in the collection.
 
@@ -663,16 +663,13 @@ The `toJSON()` typed-accessor means you can easily work with JSON data, native a
 [#lbl-array]
 === Arrays
 
-Convert an `ArrayObject` to and from JSON using the `toJSON()` and `toArray` methods -- see xref:objc:document.adoc#ex-array[].
+Convert a `CBLArray` to a JSON string using the `toJSON` method, or to a native array using the `toArray` method -- see xref:objc:document.adoc#ex-array[].
 
 Additionally you can:
 
-* Initialize a 'MutableArrayObject' using data supplied as a JSON string.
-This is done using the `init(json)` constructor
-
-* Convert an `ArrayFragment` object to a JSON String
-
-* Set data with a JSON string using `setJSON()`
+* Initialize a `CBLMutableArray` using data supplied as a JSON string.
+This is done using the `initWithJSON:error:` initializer.
+* Set data with a JSON string using `setJSON:error:`.
 
 .Arrays as JSON strings
 [#ex-array]
@@ -721,13 +718,13 @@ See also: xref:objc:blob.adoc[Blobs]
 [#lbl-dictionary]
 === Dictionaries
 
-Convert a `DictionaryObject` to and from JSON using the `toJSON` and `toDictionary` methods -- see xref:objc:document.adoc#ex-dictionary[].
+Convert a `CBLDictionary` to a JSON string using the `toJSON` method, or to a native dictionary using the `toDictionary` method -- see xref:objc:document.adoc#ex-dictionary[].
 
 Additionally you can:
 
-* Initialize a `MutableDictionaryObject` using data supplied as a JSON string. This is done using the `init(json)` constructor
-
-* Set data with a JSON string using `setJSON()`
+* Initialize a `CBLMutableDictionary` using data supplied as a JSON string.
+This is done using the `initWithJSON:error:` initializer.
+* Set data with a JSON string using `setJSON:error:`.
 
 [#ex-dictionary]
 .Dictionaries as JSON strings

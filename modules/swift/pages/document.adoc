@@ -373,7 +373,7 @@ You can use the following methods/initializers:
 
 * Use the https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-ios}{empty}/couchbase-lite-swift/Classes/MutableDocument.html#/s:18CouchbaseLiteSwift15MutableDocumentC2idACSSSg_tcfc[MutableDocument(String id)] initializer to create a new document with a specific ID.
 
-* Use the {url-api-method-collection-getdocument} method to get a document.
+* Use the https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-swift}{empty}/couchbase-lite-swift/Classes/Collection.html#/s:18CouchbaseLiteSwift10CollectionC8document2idAA8DocumentCSgSS_tKF[Collection.document(id:)] method to get a document.
 If the document doesn't exist in the collection, the method will return `null`.
 You can use this behavior to check if a document with a given ID already exists in the collection.
 
@@ -702,16 +702,13 @@ The `toJSON()` typed-accessor means you can easily work with JSON data, native a
 [#lbl-array]
 === Arrays
 
-Convert an `ArrayObject` to and from JSON using the `toJSON()` and `toArray` methods -- see xref:swift:document.adoc#ex-array[].
+Convert an `ArrayObject` to a JSON string using the `toJSON()` method, or to a native array using the `toArray()` method -- see xref:swift:document.adoc#ex-array[].
 
 Additionally you can:
 
-* Initialize a 'MutableArrayObject' using data supplied as a JSON string.
-This is done using the `init(json)` constructor
-
-* Convert an `ArrayFragment` object to a JSON String
-
-* Set data with a JSON string using `setJSON()`
+* Initialize a `MutableArrayObject` using data supplied as a JSON string.
+This is done using the `init(json:)` initializer.
+* Set data with a JSON string using `setJSON(_:)`.
 
 .Arrays as JSON strings
 [#ex-array]
@@ -760,13 +757,13 @@ See also: xref:swift:blob.adoc[Blobs]
 [#lbl-dictionary]
 === Dictionaries
 
-Convert a `DictionaryObject` to and from JSON using the `toJSON` and `toDictionary` methods -- see xref:swift:document.adoc#ex-dictionary[].
+Convert a `DictionaryObject` to a JSON string using the `toJSON()` method, or to a native dictionary using the `toDictionary()` method -- see xref:swift:document.adoc#ex-dictionary[].
 
 Additionally you can:
 
-* Initialize a `MutableDictionaryObject` using data supplied as a JSON string. This is done using the `init(json)` constructor
-
-* Set data with a JSON string using `setJSON()`
+* Initialize a `MutableDictionaryObject` using data supplied as a JSON string.
+This is done using the `init(json:)` initializer.
+* Set data with a JSON string using `setJSON(_:)`.
 
 [#ex-dictionary]
 .Dictionaries as JSON strings

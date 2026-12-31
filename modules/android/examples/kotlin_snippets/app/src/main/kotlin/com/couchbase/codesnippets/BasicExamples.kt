@@ -297,7 +297,7 @@ class BasicExamples(private val context: Context) {
     }
 
     // ### Batch operations
-    fun batchOperationsExample(database: Database) {
+    fun batchOperationsExample(database: Database, collection: Collection) {
         // tag::batch[]
         database.inBatch(UnitOfWork {
             for (i in 0..9) {
@@ -307,6 +307,7 @@ class BasicExamples(private val context: Context) {
                     it.setValue("name", "user $i")
                     it.setBoolean("admin", false)
                 }
+                collection.save(doc)
                 log("saved user document: ${doc.getString("name")}")
             }
         })

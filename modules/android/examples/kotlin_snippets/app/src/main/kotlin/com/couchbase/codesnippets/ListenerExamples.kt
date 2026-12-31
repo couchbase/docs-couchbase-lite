@@ -141,8 +141,11 @@ class ListenerExamples {
             null,
             "couchbase-docs-cert"
         ) // <.>
-        // end::listener-config-tls-id-SelfSigned[]
+
+        thisConfig.setDisableTls(false) // <.>
+        thisConfig.tlsIdentity = thisIdentity // <.>
     }
+    // end::listener-config-tls-id-SelfSigned[]
 
     fun passiveListenerExample(collections: Set<Collection>, validUser: String, validPass: CharArray) {
         // EXAMPLE 1

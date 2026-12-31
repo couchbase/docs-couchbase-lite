@@ -155,8 +155,10 @@ public class AndroidListenerExamples {
             "couchbase-docs-cert"
         ); // <.>
 
-        // end::listener-config-tls-id-SelfSigned[]
+        thisConfig.setDisableTls(false); // <.>
+        thisConfig.setTlsIdentity(thisIdentity); // <.>
     }
+    // end::listener-config-tls-id-SelfSigned[]
 
 
     public void replicatorConfigurationExample(Set<Collection> srcCollections, URI targetUrl, KeyStore keyStore)

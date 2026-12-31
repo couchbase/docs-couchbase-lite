@@ -341,7 +341,7 @@ You can use the following methods/initializers:
 
 * Use the https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-c}{empty}/couchbase-lite-c/C/html/group__documents.html#gaec41cf2eab4e3ac490f11007f665a35e[CBLDocument_CreateWithID()] initializer to create a new document with a specific ID.
 
-* Use the {url-api-method-collection-getdocument} method to get a document.
+* Use the https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-c}{empty}/couchbase-lite-c/C/html/group__collection.html#ga79e339b11a1917462b8f5bfbe053ce8f[CBLCollection_GetDocument()] method to get a document.
 If the document doesn't exist in the collection, the method will return `null`.
 You can use this behavior to check if a document with a given ID already exists in the collection.
 
@@ -653,16 +653,12 @@ The `toJSON()` typed-accessor means you can easily work with JSON data, native a
 [#lbl-array]
 === Arrays
 
-Convert an `ArrayObject` to and from JSON using the `toJSON()` and `toArray` methods -- see xref:c:document.adoc#ex-array[].
+Convert an `FLArray` to a JSON string using the `FLValue_ToJSON()` function -- see xref:c:document.adoc#ex-array[].
 
-Additionally you can:
+To create an array from a JSON string:
 
-* Initialize a 'MutableArrayObject' using data supplied as a JSON string.
-This is done using the `init(json)` constructor
-
-* Convert an `ArrayFragment` object to a JSON String
-
-* Set data with a JSON string using `setJSON()`
+. Convert the string to Fleece data using `FLData_ConvertJSON()`.
+. Read the data using `FLValue_FromData()`, then get the array using `FLValue_AsArray()`.
 
 .Arrays as JSON strings
 [#ex-array]
@@ -684,13 +680,12 @@ include::c:example$code_snippets/main.cpp[tags="tojson-array", indent=0]
 [#lbl-dictionary]
 === Dictionaries
 
-Convert a `DictionaryObject` to and from JSON using the `toJSON` and `toDictionary` methods -- see xref:c:document.adoc#ex-dictionary[].
+Convert an `FLDict` to a JSON string using the `FLValue_ToJSON()` function -- see xref:c:document.adoc#ex-dictionary[].
 
-Additionally you can:
+To create a dictionary from a JSON string:
 
-* Initialize a `MutableDictionaryObject` using data supplied as a JSON string. This is done using the `init(json)` constructor
-
-* Set data with a JSON string using `setJSON()`
+. Convert the string to Fleece data using `FLData_ConvertJSON()`.
+. Read the data using `FLValue_FromData()`, then get the dictionary using `FLValue_AsDict()`.
 
 [#ex-dictionary]
 .Dictionaries as JSON strings
