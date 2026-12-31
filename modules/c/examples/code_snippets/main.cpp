@@ -112,6 +112,42 @@ static void SimpleReplicationDocumentListener(
 }
 // end::SimpleReplicationDocumentListener[]
 
+// tag::purge-server-deletions[]
+// Purpose -- Purge documents that were deleted on the server
+static void PurgeServerDeletionsListener(
+                                  void *context,
+                                  CBLReplicator *replicator,
+                                  bool isPush,
+                                  unsigned numDocuments,
+                                  const CBLReplicatedDocument *documents)
+{
+    if (isPush) {
+        return;
+    }
+
+    CBLCollection* collection = (CBLCollection*)context;
+    for (unsigned i = 0; i < numDocuments; i++) {
+        bool deleted = (documents[i].flags & kCBLDocumentFlagsDeleted) != 0;
+        if (documents[i].error.code == 0 && deleted) {
+            CBLError err = {};
+            if (!CBLCollection_PurgeDocumentByID(collection, documents[i].ID, &err)) {
+                printf("Cannot purge document: %d / %d\n", err.domain, err.code);
+            }
+        }
+    }
+}
+// end::purge-server-deletions[]
+
+static void add_purge_server_deletions_listener(CBLReplicator* replicator, CBLCollection* collection) {
+    // tag::add-purge-server-deletions-listener[]
+    CBLListenerToken* token =
+        CBLReplicator_AddDocumentReplicationListener(
+            replicator,
+            PurgeServerDeletionsListener,
+            collection);
+    // end::add-purge-server-deletions-listener[]
+}
+
 // END lower-level function declarations
 
 
