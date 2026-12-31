@@ -175,7 +175,7 @@ Failure to do so could potentially lead to data loss under exception cases or if
 IMPORTANT: Developers are encouraged to review the warnings and fix the resolver to return a valid document ID.
 
 * If a document from a different database is returned, the replicator will treat it as an error.
-A xref:c:conflict.adoc#replication-events[document replication event] will be posted with an error and an error message will be logged.
+A xref:c:replication.adoc#lbl-repl-evnts[document replication event] will be posted with an error and an error message will be logged.
 +
 IMPORTANT: Apps are encouraged to observe such errors and take appropriate measures to fix the resolver function.
 
@@ -185,7 +185,7 @@ Hence apps should expect to see some delay when attempting to stop the replicato
 ** The conflict to resolve will be skipped.
 The pending conflicted documents will be resolved when the replicator is restarted.
 ** The exception will be reported in the warning logs.
-** The exception will be reported in the xref:c:conflict.adoc#replication-events[document replication event].
+** The exception will be reported in the xref:c:replication.adoc#lbl-repl-evnts[document replication event].
 +
 IMPORTANT: While the system will handle exceptions in the manner specified above, it is strongly encouraged for the resolver function to catch exceptions and handle them in a way appropriate to their needs.
 

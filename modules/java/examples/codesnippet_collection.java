@@ -170,8 +170,10 @@ public class JavaListenerExamples {
             "sekrit".toCharArray()
         ); // <.>
 
-        // end::listener-config-tls-id-SelfSigned[]
+        thisConfig.setDisableTls(false); // <.>
+        thisConfig.setTlsIdentity(thisIdentity); // <.>
     }
+    // end::listener-config-tls-id-SelfSigned[]
 
     public void replicatorConfigurationExample(Set<Collection> srcCollections, URI targetUrl, KeyStore keyStore)
         throws CouchbaseLiteException {
@@ -2669,7 +2671,7 @@ public class ReplicationExamples {
         // tag::certificate-pinning[]
         // Create replicator (be sure to hold a reference somewhere that will prevent the Replicator from being GCed)
         Replicator repl = new Replicator(
-            new ReplicatorConfiguration(new URLEndpoint(new URI("ws://localhost:4984/mydatabase")))
+            new ReplicatorConfiguration(new URLEndpoint(new URI("wss://localhost:4984/mydatabase")))
                 .addCollections(collections, null)
                 .setPinnedServerX509Certificate(
                     (X509Certificate) KeyStore.getInstance(keyStoreName).getCertificate(certAlias)));
