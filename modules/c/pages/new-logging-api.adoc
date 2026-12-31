@@ -200,3 +200,74 @@ include::c:example$code_snippets_cpp/cbl_cpp.cpp[tags=new-custom-logging;set-new
 ----
 --
 ====
+
+[#decoding-binary-logs]
+== Decoding Binary Logs
+
+NOTE: The latest version of the cbl-log tool is `3.0.0`.
+
+You can use the *cbl-log* tool to decode binary log files -- see xref:c:new-logging-api.adoc#eg-cbl-log[].
+
+[#eg-cbl-log]
+.Using the cbl-log tool
+=====
+[tabs]
+====
+
+macOS::
++
+--
+Download the *cbl-log* tool using `curl`.
+
+[source,console,subs="attributes"]
+----
+curl -LO https://packages.couchbase.com/releases/couchbase-lite-log/3.0.0/couchbase-lite-log-3.0.0-macos.zip
+----
+
+Navigate to the *bin* directory and run the `cbl-log` executable.
+
+[source,console]
+----
+./cbl-log logcat LOGFILE <OUTPUT_PATH>
+----
+--
+
+
+CentOS::
++
+--
+Download the *cbl-log* tool using `wget`.
+
+[source,console, subs="attributes"]
+----
+wget https://packages.couchbase.com/releases/couchbase-lite-log/3.0.0/couchbase-lite-log-3.0.0-centos.zip
+----
+
+Navigate to the *bin* directory and run the `cbl-log` executable.
+
+[source,console]
+----
+cbl-log logcat LOGFILE <OUTPUT_PATH>
+----
+--
+
+
+Windows::
++
+--
+Download the *cbl-log* tool using PowerShell.
+
+[source,powershell, subs="attributes"]
+----
+Invoke-WebRequest https://packages.couchbase.com/releases/couchbase-lite-log/3.0.0/couchbase-lite-log-3.0.0-windows.zip -OutFile couchbase-lite-log-3.0.0-windows.zip
+----
+
+Run the `cbl-log` executable.
+
+[source,powershell]
+----
+.\cbl-log.exe logcat LOGFILE <OUTPUT_PATH>
+----
+--
+====
+=====

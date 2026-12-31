@@ -1,0 +1,190 @@
+= Troubleshooting Queries
+:page-role:
+:description: Couchbase Lite for C -- Use the query plan to find out why a query is slow
+:source-language: c
+
+:url-api-references-classes: https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-c}{empty}/couchbase-lite-c/C/html/group__
+
+
+[abstract]
+--
+Description -- _{description}_ +
+Related Content -- xref:c:new-logging-api.adoc[New Logging API] | xref:c:query-n1ql-mobile.adoc[{sqlpp} for Mobile] | xref:c:indexing.adoc[Indexing]
+--
+
+
+[#query-explain]
+== Query Explain
+
+A query is slow when Couchbase Lite reads more documents than it needs to.
+To see how Couchbase Lite runs a query, get its explanation with `CBLQuery_Explain()`.
+In C++, use the `explain()` method of the `Query` class.
+
+[#ex-explain]
+.Explain a query
+====
+[source, c]
+----
+include::c:example$code_snippets/main.cpp[tags="query-explain-all", indent=0]
+----
+====
+
+[#qe-output]
+.Output of the example, with no index
+====
+[source, console]
+----
+SELECT fl_result(fl_root(_.body)) FROM kv_default AS _ WHERE fl_value(_.body, 'type') = 'hotel' AND (_.flags & 1 = 0) GROUP BY fl_value(_.body, 'country') ORDER BY fl_value(_.body, 'title') LIMIT 10 // <.>
+
+8|0|216| SCAN _ // <.>
+16|0|0| USE TEMP B-TREE FOR GROUP BY
+59|0|0| USE TEMP B-TREE FOR ORDER BY
+
+{"FROM":[{"COLLECTION":"_"}],"GROUP_BY":[[".country"]],"LIMIT":10,"ORDER_BY":[["ASC",[".title"]]],"WHAT":[["."]],"WHERE":["=",[".type"],"hotel"]} // <.>
+----
+<.> The query as SQLite runs it.
+This part is for Couchbase Support and engineering teams.
+<.> The query plan.
+Use this part to find out why a query is slow.
+<.> The query in JSON format.
+====
+
+
+[#the-query-plan]
+== The Query Plan
+
+Each line of the query plan is a step that SQLite takes.
+The text after the numbers says what the step does.
+
+[#ret-meths]
+.Steps in a query plan
+[cols="2,4,4", options="header"]
+|===
+
+|Step
+|Meaning
+|What to do
+
+|`SEARCH ... USING INDEX`
+|The query uses an index to go directly to the matching documents.
+This is the fastest method.
+|Nothing
+
+|`SCAN ... USING INDEX`
+|The query reads the index from start to end.
+|Check whether a different index, or a more specific `WHERE` clause, allows a search
+
+|`SCAN`
+|The query reads every document in the collection.
+This is the slowest method.
+|Add an index on the properties in the `WHERE` clause, or change the query so that it can use an index
+
+|`USE TEMP B-TREE FOR GROUP BY`
+
+`USE TEMP B-TREE FOR ORDER BY`
+|The query sorts the results in temporary storage.
+|Remove the grouping or sorting if you do not need it
+
+|===
+
+For a full description of the format, see https://www.sqlite.org/eqp.html[EXPLAIN QUERY PLAN] in the SQLite documentation.
+
+
+[#queries-and-indexes]
+== Queries and Indexes
+
+The rest of this page uses an index named `typeIndex` on the `type` and `name` properties.
+To create an index, see xref:c:indexing.adoc[Indexing].
+
+The following query compares an indexed property with a value:
+
+[source, c]
+----
+include::c:example$code_snippets/main.cpp[tags="query-explain-nofunction", indent=0]
+----
+
+.Query plan with no index
+[source, console]
+----
+2|0|216| SCAN _
+----
+
+.Query plan with the index
+[source, console]
+----
+3|0|61| SEARCH _ USING INDEX typeIndex (<expr>=?)
+----
+
+Indexes make queries faster, but each index makes writes slower and the database larger.
+Create the indexes that your queries use, and remove the others.
+
+
+[#use-like-based-queries]
+== Wildcard and LIKE-Based Queries
+
+A `LIKE` comparison can use an index if the property is indexed and the pattern does not start with a wildcard.
+
+The patterns in this query start with a wildcard, so the query reads every document:
+
+[source, c]
+----
+include::c:example$code_snippets/main.cpp[tags="query-explain-like", indent=0]
+----
+
+.Query plan with the index
+[source, console]
+----
+2|0|216| SCAN _
+----
+
+With no wildcard at the start of the pattern for `type`, the query uses the index:
+
+[source, c]
+----
+include::c:example$code_snippets/main.cpp[tags="query-explain-nopfx", indent=0]
+----
+
+.Query plan with the index
+[source, console]
+----
+3|0|163| SEARCH _ USING INDEX typeIndex (<expr>>? AND <expr><?)
+----
+
+
+[#use-functions-wisely]
+== Use Functions Wisely
+
+If you apply a function to an indexed property, the query does not use an index on the property itself:
+
+[source, c]
+----
+include::c:example$code_snippets/main.cpp[tags="query-explain-function", indent=0]
+----
+
+.Query plan with the index
+[source, console]
+----
+2|0|216| SCAN _
+----
+
+To use the index, compare the property directly, as shown in <<queries-and-indexes>>.
+For example, store the value in lowercase so that the query does not need `lower()`.
+
+
+[#optimization-considerations]
+== Optimization Considerations
+
+* Select the properties that you need, instead of all properties.
+* Return results in batches with `LIMIT`.
+For large result sets, start each batch from the last value of the previous one instead of using `OFFSET`, because a query still reads the rows that it skips.
+* Split large documents into smaller, linked documents.
+* To search for words in text, use xref:c:fts.adoc[Full Text Search] instead of `LIKE` with wildcards.
+
+
+[#related-content]
+== Related Content
+
+* xref:c:indexing.adoc[Indexing]
+* xref:c:query-n1ql-mobile.adoc[{sqlpp} for Mobile]
+* xref:c:query-resultsets.adoc[Query Result Sets]
+* xref:c:troubleshooting-replication.adoc[Troubleshooting Replication]
