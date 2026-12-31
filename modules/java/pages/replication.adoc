@@ -1183,12 +1183,15 @@ String correlationID = replicator.getCorrelationId();
 == Stop
 
 
-Stopping a replication is straightforward.
-It is done using https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-java}{empty}/couchbase-lite-java/com/couchbase/lite/AbstractReplicator.html#stop--[stop()].
-This initiates an asynchronous operation and so is not necessarily immediate.
-Your app should account for this potential delay before attempting any subsequent operations.
+Stop a replicator when you want to stop syncing and keep the database open.
+Use https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-java}{empty}/couchbase-lite-java/com/couchbase/lite/AbstractReplicator.html#stop--[stop()].
 
-You can find further information on database operations in xref:java:database.adoc[Databases].
+The replicator stops asynchronously.
+Before you start it again, wait until its status is `STOPPED`.
+For more information, see xref:java:replication.adoc#lbl-repl-states[Replication States].
+
+Closing a database also stops its replicators.
+For more information, see xref:java:database.adoc#close-database[Close Database].
 
 // Example 9
 .Stop replicator

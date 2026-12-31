@@ -1152,7 +1152,6 @@ Using replicator.status::
 ----
 _thisReplicator.Stop();
 while (_thisReplicator.Status.Activity != ReplicatorActivityLevel.Stopped) {
-    // Database cannot close until replicators are stopped
     Console.WriteLine($"Waiting for replicator to stop (currently {_thisReplicator.Status.Activity})...");
     Thread.Sleep(200);
 }
@@ -1362,12 +1361,15 @@ string correlationID = replicator.CorrelationID;
 == Stop
 
 
-Stopping a replication is straightforward.
-It is done using https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-net}{empty}/couchbase-lite-net/api/Couchbase.Lite.Sync.Replicator.html#Couchbase_Lite_Sync_Replicator_Stop[Stop()].
-This initiates an asynchronous operation and so is not necessarily immediate.
-Your app should account for this potential delay before attempting any subsequent operations.
+Stop a replicator when you want to stop syncing and keep the database open.
+Use https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-net}{empty}/couchbase-lite-net/api/Couchbase.Lite.Sync.Replicator.html#Couchbase_Lite_Sync_Replicator_Stop[Stop()].
 
-You can find further information on database operations in xref:csharp:database.adoc[].
+The replicator stops asynchronously.
+Before you start it again, wait until its status is `STOPPED`.
+For more information, see xref:csharp:replication.adoc#lbl-repl-states[Replication States].
+
+Closing a database also stops its replicators.
+For more information, see xref:csharp:database.adoc#close-database[Close Database].
 
 // Example 9
 .Stop replicator
