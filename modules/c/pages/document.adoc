@@ -736,62 +736,7 @@ include::c:example$code_snippets/main.cpp[tags="tojson-document", indent=0]
 [#lbl-result]
 === Query Results as JSON
 
-Convert a `Query Result` to JSON using its {to-JSON} accessor method.
-
-Use https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-c}{empty}/couchbase-lite-c/C/html/group__json.html#ga3450acc0690101545d75986b91e4080[FLValue_ToJSON()] to transform your result string into a JSON string, which can easily be serialized or used as required in your application.
-See xref:c:document.adoc#ex-json[] for a working example.
-
-[#ex-json]
-.Using JSON Results
-
-[#ex-json]
-====
-[{tabs}]
-=====
-C::
-+
---
-[source, c]
-----
-include::c:example$code_snippets/main.cpp[tags="query-access-json", indent=0]
-----
---
-
-C++::
-+
---
-[source, cpp]
-----
-include::c:example$code_snippets_cpp/cbl_cpp.cpp[tags=query-access-json,indent=0]
-----
---
-=====
-====
-
-
-.JSON String Format
-[#ex-json-format]
-If your query selects ALL then the JSON format will be:
-
-[source, JSON]
-----
-{
-  database-name: {
-    key1: "value1",
-    keyx: "valuex"
-  }
-}
-----
-
-If your query selects a sub-set of available properties then the JSON format will be:
-
-[source, JSON]
-----
-{
-  key1: "value1",
-  keyx: "valuex"
-}
-----
+To convert the results of a query to JSON, see xref:c:query-resultsets.adoc#json-result-sets[JSON Result Sets].
 
 
 [#related-content]
