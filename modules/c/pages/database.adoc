@@ -202,13 +202,18 @@ include::c:example$code_snippets_cpp/cbl_cpp.cpp[tags=new-database,indent=0]
 [#close-database]
 == Close Database
 
-You are advised to incorporate the closing of all open databases into your application workflow.
+Close all open databases as part of your application's shutdown.
 
-To close a database, use {url-api-references-classes}database.html#ga4d448b2d6809d6f9633d810d3ac6dcfa[CBLDatabase_Close()] -- see: xref:c:database.adoc#ex-dbclose[].
-This also closes active replications, listeners and-or live queries connected to the database.
+To shut down cleanly:
 
-NOTE: Closing a database soon after starting a replication involving it can cause an exception as the asynchronous `replicator (start)` may not yet be `connected`.
+. If all local changes must reach the server first, wait until no documents are pending push.
+For more information, see xref:c:replication.adoc#lbl-repl-pend[Documents Pending Push].
+. Close the database with {url-api-references-classes}database.html#ga4d448b2d6809d6f9633d810d3ac6dcfa[CBLDatabase_Close()], as shown in xref:c:database.adoc#ex-dbclose[].
+This stops the active replicators, listeners and live queries that use the database, and waits for them to finish.
+. Release your references to the database, its collections and its replicators.
 
+Changes that are not pushed when you close the database stay in it.
+A replicator pushes them the next time that you open the database and sync.
 
 .Close a Database
 [#ex-dbclose]
