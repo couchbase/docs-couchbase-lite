@@ -42,7 +42,6 @@ import com.couchbase.lite.SelectResult;
 public class JSONExamples {
     public void jsonArrayExample(Collection collection) throws CouchbaseLiteException {
         // tag::tojson-array[]
-        // github tag=tojson-array
         final String json = "[{\"id\":\"1000\",\"type\":\"hotel\",\"name\":\"Hotel Ted\"},"
             + "{\"id\":\"1002\",\"type\":\"hotel\",\"name\":\"Hotel Ned\","
             + "\"features\":[\"Cable TV\",\"Toaster\",\"Microwave\"]}]";
@@ -63,7 +62,6 @@ public class JSONExamples {
 
     public void jsonBlobExample(Collection collection) throws CouchbaseLiteException {
         // tag::tojson-blob[]
-        // github tag=tojson-blob
         final Map<String, ?> thisBlob = collection.getDocument("thisdoc-id").toMap();
         if (!Blob.isBlob(thisBlob)) { return; }
 
@@ -74,7 +72,6 @@ public class JSONExamples {
 
     public void jsonDictionaryExample(Database db) {
         // tag::tojson-dictionary[]
-        // github tag=tojson-dictionary
         final String json = "{\"id\":\"1002\",\"type\":\"hotel\",\"name\":\"Hotel Ned\","
             + "\"city\":\"Balmain\",\"country\":\"Australia\"}";
 
@@ -90,7 +87,6 @@ public class JSONExamples {
 
     public void jsonDocumentExample(Database database, Collection collection) throws CouchbaseLiteException {
         // tag::tojson-document[]
-        // github tag=tojson-document
         // Copy the documents to a second collection
         final Collection hotelCopies = database.createCollection("hotelCopies");
 
