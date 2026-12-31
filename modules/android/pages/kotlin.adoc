@@ -44,7 +44,7 @@ https://docs.couchbase.com/mobile/{major}.{minor}.{base}{empty}/couchbase-lite-a
 package includes:
 
 * xref:android:kotlin.adoc#lbl-factories[] for the configuration of important Couchbase Lite objects such as _Databases_, _Replicators_ and _Listeners_.
-* Change Flows that monitor key  Couchbase Lite objects fpr change using Kotlin features such as, Co-routines and https://developer.android.com/kotlin/flow[Flows].
+* Change Flows that monitor key  Couchbase Lite objects for change using Kotlin features such as, Co-routines and https://developer.android.com/kotlin/flow[Flows].
 
 See: https://docs.couchbase.com/mobile/{major}.{minor}.{base}{empty}/couchbase-lite-android-ktx[Kotlin Extensions] for extension API docs
 
@@ -94,9 +94,10 @@ Definition::
 ----
 val DatabaseConfigurationFactory: DatabaseConfiguration? = null
 
-fun DatabaseConfiguration?.create(
+fun DatabaseConfiguration?.newConfig(
     databasePath: String? = null,
-    encryptionKey: EncryptionKey? = null
+    encryptionKey: EncryptionKey? = null,
+    fullSync: Boolean? = null
 )
 ----
 --
@@ -129,30 +130,26 @@ Definition::
 ----
 val ReplicatorConfigurationFactory: ReplicatorConfiguration? = null
 
-fun ReplicatorConfiguration?.create(
-    database: Database? = null,
-    target: Endpoint? = null,
+fun ReplicatorConfiguration?.newConfig(
+    collections: Set<CollectionConfiguration>,
+    target: Endpoint,
     type: ReplicatorType? = null,
     continuous: Boolean? = null,
     authenticator: Authenticator? = null,
     headers: Map<String, String>? = null,
-    pinnedServerCertificate: ByteArray? = null,
-    channels: List<String>? = null,
-    documentIDs: List<String>? = null,
-    pushFilter: ReplicationFilter? = null,
-    pullFilter: ReplicationFilter? = null,
-    conflictResolver: ConflictResolver? = null,
+    pinnedServerCertificate: X509Certificate? = null,
     maxAttempts: Int? = null,
     maxAttemptWaitTime: Int? = null,
     heartbeat: Int? = null,
     enableAutoPurge: Boolean? = null,
-    acceptOnlySelfSignedServerCertificate: Boolean? = null
+    acceptOnlySelfSignedServerCertificate: Boolean? = null,
+    acceptParentDomainCookies: Boolean? = null
 )
 
 val MessageEndpointListenerConfigurationFactory: MessageEndpointListenerConfiguration? = null
 
-fun MessageEndpointListenerConfiguration?.create(
-    database: Database? = null,
+fun MessageEndpointListenerConfiguration?.newConfig(
+    collections: Set<Collection>? = null,
     protocolType: ProtocolType? = null
 )
 ----
@@ -186,7 +183,11 @@ Definition::
 ----
 val FullTextIndexConfigurationFactory: FullTextIndexConfiguration? = null
 
-fun FullTextIndexConfiguration?.create(expression: String? = null)
+fun FullTextIndexConfiguration?.newConfig(
+    vararg expressions: String = emptyArray(),
+    language: String? = null,
+    ignoreAccents: Boolean? = null
+)
 ----
 --
 =====
@@ -218,7 +219,7 @@ Definition::
 ----
 val ValueIndexConfigurationFactory: ValueIndexConfiguration? = null
 
-fun ValueIndexConfiguration?.create(vararg expressions: String = emptyArray())
+fun ValueIndexConfiguration?.newConfig(vararg expressions: String = emptyArray())
 ----
 --
 =====
@@ -249,9 +250,7 @@ Definition::
 ----
 val LogFileConfigurationFactory: LogFileConfiguration? = null
 
-.LogFileConfiguration.create()
-
-fun LogFileConfiguration?.create(
+fun LogFileConfiguration?.newConfig(
     directory: String? = null,
     maxSize: Long? = null,
     maxRotateCount: Int? = null,
@@ -429,7 +428,7 @@ fun Replicator.documentReplicationFlow(executor: Executor? = null)
 === Query Change Flow
 Use
 https://docs.couchbase.com/mobile/{major}.{minor}.{base}{empty}/couchbase-lite-android-ktx/com/couchbase/lite/CommonFlowsKt.html#queryChangeFlow(Query,Executor)[queryChangeFlow(Query,Executor)]
-to monitor document changes during replication.
+to monitor changes to the results of a query.
 
 [tabs]
 =====
