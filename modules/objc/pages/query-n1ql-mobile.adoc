@@ -364,7 +364,7 @@ The syntax for `UNNEST` is shown below:
 [source, sqlpp]
 ----
 
-unnestClause = UNNEST expr ( ‘AS’? alias)?
+unnestClause = UNNEST expr ( 'AS'? alias)?
 
 ----
 
@@ -481,7 +481,7 @@ See also -- xref:objc:query-n1ql-mobile.adoc#lbl-operators[] for more on buildin
 [source, sql]
 ----
 
-SELECT name FROM db WHERE department = ‘engineer’ AND group = ‘mobile
+SELECT name FROM db WHERE department = 'engineer' AND group = 'mobile'
 
 ----
 
@@ -526,7 +526,7 @@ SELECT COUNT(empno), city FROM db GROUP BY city
 
 SELECT COUNT(empno), city FROM db GROUP BY city HAVING COUNT(empno) > 100
 
-SELECT COUNT(empno), city FROM db GROUP BY city HAVING COUNT(empno) > 100 WHERE state = ‘CA’
+SELECT COUNT(empno), city FROM db WHERE state = 'CA' GROUP BY city HAVING COUNT(empno) > 100
 
 ----
 
@@ -845,7 +845,7 @@ arrayLiteral = '[' _ (expression ( _ ',' _ e2:expression )* )? ']'
 ==== Example
 [source,sql]
 ----
-SELECT [“a”, “b”, “c”] FROM _
+SELECT ["a", "b", "c"] FROM _
 SELECT [ property1, property2, property3] FROM _
 
 ----
@@ -872,9 +872,9 @@ dictionaryLiteral = '{' _ ( STRING_LITERAL ':' e:expression
 ==== Example
 [source,sql]
 ----
-SELECT { ‘name’: ‘James’, ‘department’: 10 } FROM db
-SELECT { ‘name’: ‘James’, ‘department’: dept } FROM db
-SELECT { ‘name’: ‘James’, ‘phones’: [‘650-100-1000’, ‘650-100-2000’] } FROM db
+SELECT { 'name': 'James', 'department': 10 } FROM db
+SELECT { 'name': 'James', 'department': dept } FROM db
+SELECT { 'name': 'James', 'phones': ['650-100-1000', '650-100-2000'] } FROM db
 ----
 
 
@@ -1034,7 +1034,7 @@ SELECT name
   FROM db
   WHERE ANY v
           IN contacts
-          SATISFIES v.city = ’San Mateo’
+          SATISFIES v.city = 'San Mateo'
         END
 ----
 ====
@@ -1079,24 +1079,21 @@ SELECT name
 .Using a Parameter
 ====
 
-[source,java]
+[source, Objective-C]
 ----
+NSError *error;
+CBLQuery *query = [database createQuery:
+    @"SELECT name FROM _ WHERE department = $department" error:&error];
 
-let q = Query(
-          query: “SELECT name
-                    WHERE department = $department”,
-          database: db
-        );
+CBLQueryParameters *params = [[CBLQueryParameters alloc] init];
+[params setString:@"E001" forName:@"department"]; // <.>
+query.parameters = params;
 
-q.parameters =
-      Parameters().setValue(“E001”, forName: "department"); // <.>
-
-let result = q.execute();
-
+CBLQueryResultSet *results = [query execute:&error];
 ----
 
 <.> The query resolves to
-`SELECT name WHERE department = "E001"`
+`SELECT name FROM _ WHERE department = "E001"`
 
 ====
 
@@ -1231,11 +1228,11 @@ WHERE v1 <> v2
 
 |>=
 |Less than or equal to
-|WHERE v1 <= v2
+|WHERE v1 \<= v2
 
 |IN
 |Returns TRUE if the value is in the list or array of values specified by the right hand side expression; Otherwise returns FALSE.
-|WHERE “James” IN contactsList
+|WHERE "James" IN contactsList
 
 |LIKE
 a|String wildcard pattern matching ^2^ comparison.
@@ -1247,7 +1244,7 @@ Two wildcards are supported:
 
 |WHERE name LIKE 'a%' +
 WHERE name LIKE '%a' +
-WHERE name LIKE '%or%'‘ +
+WHERE name LIKE '%or%' +
 WHERE name LIKE 'a%o%' +
 WHERE name LIKE '%\_r%' +
 WHERE name LIKE '%a_%' +
@@ -1260,7 +1257,7 @@ WHERE name LIKE 'aldo'
 |WHERE v1-index MATCH "value"
 
 |BETWEEN
-|Logically equivalent to v1>=X and v1<=X+z
+|Logically equivalent to v1>=X AND v1\<=Y
 |WHERE v1 BETWEEN 10 and 100
 
 |IS ^3^ NULL
@@ -1381,7 +1378,7 @@ If an operand is MISSING and the other is TRUE returns MISSING, if the other ope
 
 If an operand is NULL and the other is TRUE returns NULL, if the other operand is FALSE it returns FALSE.
 
-|WHERE city = “San Francisco” AND status = true
+|WHERE city = "San Francisco" AND status = true
 
 
 |OR
@@ -1391,7 +1388,7 @@ If an operand is MISSING, the operation will result in MISSING if the other oper
 
 If an operand is NULL, the operation will result in NULL if the other operand is FALSE or TRUE if the other operand is TRUE.
 
-|WHERE city = “San Francisco” OR city = “Santa Clara”
+|WHERE city = "San Francisco" OR city = "Santa Clara"
 
 
 |===
@@ -1521,11 +1518,6 @@ They operate by modifying an expression, making it numerically positive or negat
 [#syntax-21]
 ==== Syntax
 
-[source]
-----
-
-----
-
 .Unary Operators
 [#tbl-ops-logical]
 [ops-comp#tbl-ops-logical, cols="^1m,2,2m", options="header"]
@@ -1539,7 +1531,7 @@ They operate by modifying an expression, making it numerically positive or negat
 |Positive value
 |WHERE v1 = +10
 
-|+
+|-
 |Negative value
 |WHERE v1 = -10
 
@@ -1689,7 +1681,7 @@ If no WHEN clause evaluate to TRUE, then the result of the expression is the ELS
 ====
 [source,sql]
 ----
-SELECT CASE state WHEN ‘CA’ THEN ‘Local’ ELSE ‘Non-Local’ END FROM DB
+SELECT CASE state WHEN 'CA' THEN 'Local' ELSE 'Non-Local' END FROM DB
 ----
 
 ====
@@ -1700,7 +1692,7 @@ SELECT CASE state WHEN ‘CA’ THEN ‘Local’ ELSE ‘Non-Local’ END FROM D
 [source,sql]
 ----
 
-SELECT CASE WHEN shippedOn IS NOT NULL THEN ‘SHIPPED’ ELSE "NOT-SHIPPED" END FROM db
+SELECT CASE WHEN shippedOn IS NOT NULL THEN 'SHIPPED' ELSE "NOT-SHIPPED" END FROM db
 
 ----
 
@@ -2011,11 +2003,11 @@ Returns null if any of the parameters are invalid.
 
 |MATCH(indexName, term)
 |Returns `TRUE` if `term` expression matches the FTS indexed term. `indexName` identifies the FTS index, `term` expression to search for matching.
-|WHERE MATCH (description, “couchbase”)
+|WHERE MATCH (description, "couchbase")
 
 |RANK(indexName)
 |Returns a numeric value indicating how well the current query result matches the full-text query when performing the `MATCH`. `indexName` is an IDENTIFIER for the FTS index.
-|WHERE MATCH (description, “couchbase”) ORDER BY RANK(description)
+|WHERE MATCH (description, "couchbase") ORDER BY RANK(description)
 
 
 |===
@@ -2238,14 +2230,14 @@ SELECT p.name, r.rating FROM product as p INNER JOIN reviews AS r ON META(r).id 
 |TYPE(expr)
 a|Returns one of the following strings, based on the value of expression:
 
-* “missing”
-* “null”
-* “boolean”
-* “number”
-* “string”
-* “array”
-* “object”
-* “binary”
+* "missing"
+* "null"
+* "boolean"
+* "number"
+* "string"
+* "array"
+* "object"
+* "binary"
 
 |===
 
@@ -2307,8 +2299,8 @@ a|Returns one of the following strings, based on the value of expression:
 |Returns MISSING if the value is MISSING.
 
 |Returns NULL if the value is NULL.
-|Returns “false” if the value is FALSE.
-|Returns “true” if the value is TRUE.
+|Returns "false" if the value is FALSE.
+|Returns "true" if the value is TRUE.
 |Returns NUMBER in String if the value is NUMBER.
 |Returns the string value if the value is a string.
 |Returns NULL for all other values.
@@ -2347,8 +2339,9 @@ IFMISSINGORNULL
 IFNULL
 MISSINGIF
 NULLIF
-Match Functions
-DIV
+
+|Math Functions
+|DIV
 IDIV
 ROUND_EVEN
 

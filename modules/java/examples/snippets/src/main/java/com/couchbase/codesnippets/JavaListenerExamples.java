@@ -141,8 +141,10 @@ public class JavaListenerExamples {
             "sekrit".toCharArray()
         ); // <.>
 
-        // end::listener-config-tls-id-SelfSigned[]
+        thisConfig.setDisableTls(false); // <.>
+        thisConfig.setTlsIdentity(thisIdentity); // <.>
     }
+    // end::listener-config-tls-id-SelfSigned[]
 
     public void replicatorConfigurationExample(Set<Collection> srcCollections, URI targetUrl, KeyStore keyStore)
         throws CouchbaseLiteException {

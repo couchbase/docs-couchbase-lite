@@ -262,7 +262,7 @@ class ReplicationExamples {
         val repl = Replicator(
             ReplicatorConfigurationFactory.newConfig(
                 collections = CollectionConfiguration.fromCollections(collections),
-                target = URLEndpoint(URI("ws://localhost:4984/mydatabase")),
+                target = URLEndpoint(URI("wss://localhost:4984/mydatabase")),
                 pinnedServerCertificate = KeyStore.getInstance(keyStoreName)
                     .getCertificate(certAlias) as X509Certificate
             )

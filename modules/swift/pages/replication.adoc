@@ -386,7 +386,7 @@ Default: The replicator pings the Sync Gateway every 300 seconds.
 a| The maximum number of retry attempts
 
 * Set to zero (0) to use default values
-* Set to zero (1) to prevent any retry attempt
+* Set to one (1) to prevent any retry attempt
 * The retry attempt count is reset when the replicator is able to connect and replicate
 * Default values are:
 ** Single-shot replication = 9;
@@ -914,9 +914,10 @@ Replications to a Server (for example, a Sync Gateway, or passive listener) auto
 xref:sync-gateway:ROOT:refer/config-properties.adoc#databases-foo_db-delta_sync[databases.$db.delta_sync.enabled].
 
 xref:swift:dbreplica.adoc[Intra-Device]
-replications automatically *disable* delta sync, whilst
-<<p2psync-websocket.adoc,Peer-to-Peer>>
-replications automatically *enable* delta sync.
+replications automatically *disable* delta sync.
+
+For peer-to-peer replications, delta sync is off by default.
+To use it, enable it on the listener -- see xref:swift:p2psync-websocket-using-passive.adoc#delta-sync[Delta Sync on the listener].
 
 // end::rep-delta-sync-concept[]
 
@@ -1011,7 +1012,7 @@ TIP: Don't forget to save the token so you can remove the listener later
 Use the https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-ios}{empty}/couchbase-lite-swift/Classes/Replicator.html[Replicator] class to add a change listener as a callback to the Replicator (https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-ios}{empty}/couchbase-lite-swift/Classes/Replicator.html#/s:18CouchbaseLiteSwift10ReplicatorC17addChangeListeneryAA0G5TokenCyAA0dF0VcF[addChangeListener(_:)]) -- see: xref:swift:replication.adoc#ex-repl-mon[].
 You will then be asynchronously notified of state changes.
 
-You can remove a change listener with https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-ios}{empty}/couchbase-lite-swift/Classes/Replicator.html#//s:18CouchbaseLiteSwift10ReplicatorC20removeChangeListener9withTokenyAA0gI0C_tF[removeChangeListener(withToken:)].
+To remove a change listener, use its listener token with https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-swift}{empty}/couchbase-lite-swift/Classes/ListenerToken.html#/s:18CouchbaseLiteSwift13ListenerTokenC6removeyyF[ListenerToken.remove()].
 
 
 [#lbl-repl-status]
