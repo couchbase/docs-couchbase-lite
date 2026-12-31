@@ -777,6 +777,9 @@ Documents that exist in multiple channels belonging to the user (even if they ar
 
 When the auto-purge setting is set to `true`, users will receive an `AccessRemoved` notification from the DocumentListener if they lose document access due to channel access revocation.
 
+Auto-purge acts on the documents that Couchbase Lite pulls, whatever the Sync Function contains.
+A `requireAccess()` call in the Sync Function controls whether Sync Gateway accepts the changes that a user pushes.
+
 .Behavior following access revocation
 [#tbl-revoke-behavior, cols="^1h,2a,2a", options="header"]
 |===
@@ -789,23 +792,40 @@ When the auto-purge setting is set to `true`, users will receive an `AccessRemov
 ^.>h|Expected behavior when _enable_auto_purge=true_
 
 |Pull only
-|User revoked access to channel.
-
-Sync Function includes `requireAccess(revokedChannel)`
+|User revoked access to channel
 |Previously synced documents are auto purged on local
 
 |Push only
-|User revoked access to channel. Sync Function includes `requireAccess(revokedChannel)`
+|User revoked access to channel
+
+Sync Function includes `requireAccess(revokedChannel)`
 |No impact of auto-purge
 
-Documents get pushed but are rejected by Sync Gateway
+Sync Gateway rejects the pushed changes, and the document listener reports a 403 error
+
+|Push only
+|User revoked access to channel
+
+Sync Function does not include `requireAccess(revokedChannel)`
+|No impact of auto-purge
+
+Sync Gateway accepts the pushed changes
 
 |Push-pull
-|User revoked access to channel +
-Sync Function includes `requireAccess(revokedChannel)`
-|Previously synced documents are auto purged on Couchbase Lite.
+|User revoked access to channel
 
-Local changes continue to be  pushed to remote but are rejected by Sync Gateway
+Sync Function includes `requireAccess(revokedChannel)`
+|Previously synced documents are auto purged on Couchbase Lite
+
+Sync Gateway rejects the pushed changes, and the document listener reports a 403 error
+
+|Push-pull
+|User revoked access to channel
+
+Sync Function does not include `requireAccess(revokedChannel)`
+|Previously synced documents are auto purged on Couchbase Lite
+
+Sync Gateway accepts the pushed changes, and the user does not receive the changed documents on later pulls
 
 |===
 
@@ -853,6 +873,7 @@ Document changes subsequent to the channel reassignment will be pushed up as usu
 Auto-purge behavior is controlled primarily by the ReplicationConfiguration option https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-ios}{empty}/couchbase-lite-swift/Structs/ReplicatorConfiguration.html#/s:18CouchbaseLiteSwift23ReplicatorConfigurationV15enableAutoPurgeSbvp[enableAutoPurge].
 Changing the state of this will impact *only* future replications; the replicator will not attempt to sync revisions that were auto purged on channel access removal.
 Clients wishing to sync previously removed documents must use the resetCheckpoint API to resync from the start.
+In the same way, if you turn on auto-purge after a user loses access to documents, reset the checkpoint to purge those documents.
 
 
 .Setting auto-purge
