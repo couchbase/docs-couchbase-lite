@@ -207,7 +207,7 @@ Here's a typical sequence of events that would create an update conflict:
 
 . Your code reads the document's current properties, and constructs a modified copy to save.
 . Another thread (perhaps the replicator) updates the document, creating a new revision with different properties.
-. Your code updates the document with its modified properties, for example using https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-ios}{empty}/couchbase-lite-swift/Classes/Database.html#/s:18CouchbaseLiteSwift8DatabaseC12saveDocumentyyAA07MutableF0CKF[Database.saveDocument(_:)].
+. Your code updates the document with its modified properties, for example using https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-ios}{empty}/couchbase-lite-swift/Classes/Collection.html#/s:18CouchbaseLiteSwift10CollectionC4save8documentyAA15MutableDocumentC_tKF[Collection.save(document:)].
 ====
 
 [#automatic-conflict-resolution-2]
@@ -222,7 +222,7 @@ If the probability of update conflicts is high in your app and you wish to avoid
 .Currency Control Signatures
 ====
 Save operations::
-https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-ios}{empty}/couchbase-lite-swift/Classes/Database.html#/s:18CouchbaseLiteSwift8DatabaseC12saveDocument_18concurrencyControlSbAA07MutableF0C_AA011ConcurrencyH0OtKF[Database.saveDocument(_:concurencyControl:)] -- attempts to save the document with a concurrency control.
+https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-ios}{empty}/couchbase-lite-swift/Classes/Collection.html#/s:18CouchbaseLiteSwift10CollectionC4save8document18concurrencyControlSbAA15MutableDocumentC_AA011ConcurrencyH0OtKF[Collection.save(document:concurrencyControl:)] -- attempts to save the document with a concurrency control.
 +
 The concurrency control parameter has two possible values:
 
@@ -234,8 +234,8 @@ In this case, the app can detect the error that is being thrown, and handle it b
 Delete operations::
 As with save operations, delete operation also have two method signatures, which specify how to handle a possible conflict:
 
-* https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-ios}{empty}/couchbase-lite-swift/Classes/Database.html#/s:18CouchbaseLiteSwift8Databases:18CouchbaseLiteSwift8DatabaseC14deleteDocumentyyAA0F0CKF[Database.deleteDocument(_:)]: The last write will win if there is a conflict.
-* https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-ios}{empty}/couchbase-lite-swift/Classes/Database.html#/s:18CouchbaseLiteSwift8Databases:18CouchbaseLiteSwift8DatabaseC14deleteDocument_18concurrencyControlSbAA0F0C_AA011ConcurrencyH0OtKF[Database.deleteDocument(_:concurrencyControl:)]: attempts to delete the document with a concurrency control.
+* https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-ios}{empty}/couchbase-lite-swift/Classes/Collection.html#/s:18CouchbaseLiteSwift10CollectionC6delete8documentyAA8DocumentC_tKF[Collection.delete(document:)]: The last write will win if there is a conflict.
+* https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-ios}{empty}/couchbase-lite-swift/Classes/Collection.html#/s:18CouchbaseLiteSwift10CollectionC6delete8document18concurrencyControlSbAA8DocumentC_AA011ConcurrencyH0OtKF[Collection.delete(document:concurrencyControl:)]: attempts to delete the document with a concurrency control.
 
 +
 The concurrency control parameter has two possible values:
@@ -248,7 +248,7 @@ In this case, the app can detect the error that is being thrown, and handle it b
 === Custom Conflict Handlers
 Developers can hook a conflict handler when saving a document so they can easily handle the conflict in a single save method call.
 
-To implement custom conflict resolution when saving a document, apps must call the `save` method with a conflict handler block ( https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-ios}{empty}/couchbase-lite-swift/Classes/Database.html#/C12saveDocument_15conflictHandlerSbAA07MutableF0C_SbAG_AA0F0CSgtctKF[Database.saveDocument(_:conflictHandler:)]).
+To implement custom conflict resolution when saving a document, apps must call the `save` method with a conflict handler block ( https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-ios}{empty}/couchbase-lite-swift/Classes/Collection.html#/s:18CouchbaseLiteSwift10CollectionC4save8document15conflictHandlerSbAA15MutableDocumentC_SbAH_AA0J0CSgtctKF[Collection.save(document:conflictHandler:)]).
 
 // tag::handling-conflicts-custom-merge[]
 The following code snippet shows an example of merging properties from the existing document (`current`) into the one being saved (`new`).
