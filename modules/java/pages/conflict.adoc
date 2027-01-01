@@ -205,7 +205,7 @@ Here's a typical sequence of events that would create an update conflict:
 
 . Your code reads the document's current properties, and constructs a modified copy to save.
 . Another thread (perhaps the replicator) updates the document, creating a new revision with different properties.
-. Your code updates the document with its modified properties, for example using https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-java}{empty}/couchbase-lite-java/com/couchbase/lite/Database.html#save-com.couchbase.lite.MutableDocument-[database.save(MutableDocument document)].
+. Your code updates the document with its modified properties, for example using https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-java}{empty}/couchbase-lite-java/com/couchbase/lite/Collection.html#save(com.couchbase.lite.MutableDocument)[collection.save(MutableDocument document)].
 ====
 
 [#automatic-conflict-resolution-2]
@@ -220,7 +220,7 @@ If the probability of update conflicts is high in your app and you wish to avoid
 .Currency Control Signatures
 ====
 Save operations::
-https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-java}{empty}/couchbase-lite-java/com/couchbase/lite/Database.html#save-com.couchbase.lite.MutableDocument-com.couchbase.lite.ConcurrencyControl-[database.save(MutableDocument document, ConcurrencyControl concurrencyControl)] -- attempts to save the document with a concurrency control.
+https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-java}{empty}/couchbase-lite-java/com/couchbase/lite/Collection.html#save(com.couchbase.lite.MutableDocument,com.couchbase.lite.ConcurrencyControl)[collection.save(MutableDocument document, ConcurrencyControl concurrencyControl)] -- attempts to save the document with a concurrency control.
 +
 The concurrency control parameter has two possible values:
 
@@ -232,8 +232,8 @@ In this case, the app can detect the error that is being thrown, and handle it b
 Delete operations::
 As with save operations, delete operation also have two method signatures, which specify how to handle a possible conflict:
 
-* https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-java}{empty}/couchbase-lite-java/com/couchbase/lite/Database.html#delete-com.couchbase.lite.Document-[database.delete(Document document)]: The last write will win if there is a conflict.
-* https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-java}{empty}/couchbase-lite-java/com/couchbase/lite/Database.html#delete-com.couchbase.lite.Document-com.couchbase.lite.ConcurrencyControl-[database.delete(Document document, ConcurrencyControl concurrencyControl)]: attempts to delete the document with a concurrency control.
+* https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-java}{empty}/couchbase-lite-java/com/couchbase/lite/Collection.html#delete(com.couchbase.lite.Document)[collection.delete(Document document)]: The last write will win if there is a conflict.
+* https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-java}{empty}/couchbase-lite-java/com/couchbase/lite/Collection.html#delete(com.couchbase.lite.Document,com.couchbase.lite.ConcurrencyControl)[collection.delete(Document document, ConcurrencyControl concurrencyControl)]: attempts to delete the document with a concurrency control.
 
 +
 The concurrency control parameter has two possible values:
@@ -246,7 +246,7 @@ In this case, the app can detect the error that is being thrown, and handle it b
 === Custom Conflict Handlers
 Developers can hook a conflict handler when saving a document so they can easily handle the conflict in a single save method call.
 
-To implement custom conflict resolution when saving a document, apps must call the `save` method with a conflict handler block ( https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-java}{empty}/couchbase-lite-java/com/couchbase/lite/Database.html#save-com.couchbase.lite.MutableDocument-com.couchbase.lite.ConflictHandler-[database.save(MutableDocument document, ConflictHandler conflictHandler)]).
+To implement custom conflict resolution when saving a document, apps must call the `save` method with a conflict handler block ( https://docs.couchbase.com/mobile/{major}.{minor}.{maintenance-java}{empty}/couchbase-lite-java/com/couchbase/lite/Collection.html#save(com.couchbase.lite.MutableDocument,com.couchbase.lite.ConflictHandler)[collection.save(MutableDocument document, ConflictHandler conflictHandler)]).
 
 // tag::handling-conflicts-custom-merge[]
 The following code snippet shows an example of merging properties from the existing document (`current`) into the one being saved (`new`).
